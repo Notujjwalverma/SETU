@@ -92,10 +92,6 @@ export const translations = {
     "सभी स्थितियां": "All statuses",
     "श्रेणी के अनुसार फ़िल्टर करें": "Filter by category",
     "सभी श्रेणियां": "All categories",
-    "गड्ढा": "Pothole",
-    "जल भराव": "Water Logging",
-    "कचरा": "Garbage",
-    "स्ट्रीट लाइटिंग": "Street Lighting",
     "शिकायतों की सूची": "Complaints List",
     "में से": "of",
     "शिकायतें दिखाई जा रही हैं": "complaints showing",
@@ -131,6 +127,11 @@ export const translations = {
     "स्टाफ सूची": "Staff List",
     "कुल स्टाफ सदस्य": "Total Staff Members",
     "कोई स्टाफ सदस्य नहीं मिला": "No staff members found",
+    
+    // Email notifications
+    "ईमेल भेज रहे हैं...": "Sending emails...",
+    "ईमेल सफलतापूर्वक भेजे गए": "Emails sent successfully",
+    "ईमेल भेजने में विफल": "Failed to send emails",
   },
   hi: {
     // All Hindi translations are the keys themselves

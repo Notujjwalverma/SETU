@@ -13,6 +13,7 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguage] = useState<Language>("hi");
+  const [forceRender, setForceRender] = useState(0);
 
   const t = (key: string): string => {
     if (language === "hi") {
@@ -21,13 +22,16 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     return translations.en[key as TranslationKey] || key;
   };
 
-  useEffect(() => {
-    // Save language preference to localStorage
-    localStorage.setItem("language", language);
-  }, [language]);
+  const changeLanguage = (lang: Language) => {
+    console.log('Changing language to:', lang);
+    setLanguage(lang);
+    localStorage.setItem("language", lang);
+    // Force re-render of all components using translations
+    setForceRender(prev => prev + 1);
+  };
 
   useEffect(() => {
-    // Load language preference from localStorage
+    // Load language preference from localStorage on mount
     const savedLanguage = localStorage.getItem("language") as Language;
     if (savedLanguage && (savedLanguage === "en" || savedLanguage === "hi")) {
       setLanguage(savedLanguage);
@@ -35,8 +39,10 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
-      {children}
+    <LanguageContext.Provider value={{ language, setLanguage: changeLanguage, t }}>
+      <div key={forceRender}>
+        {children}
+      </div>
     </LanguageContext.Provider>
   );
 }
