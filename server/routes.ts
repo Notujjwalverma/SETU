@@ -205,8 +205,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         id: user.id,
         username: user.username,
         role: user.role,
-        name: user.name,
-        department: user.department,
+        name: user.name || undefined,
+        department: user.department || undefined,
       };
       
       res.json({
@@ -215,8 +215,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           id: user.id,
           username: user.username,
           role: user.role,
-          name: user.name,
-          department: user.department,
+          name: user.name || undefined,
+          department: user.department || undefined,
         },
       });
     } catch (error) {
