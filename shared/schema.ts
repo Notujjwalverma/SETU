@@ -69,3 +69,63 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+// Staff management table
+export const staff = pgTable("staff", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  phone: text("phone"),
+  department: text("department").notNull(),
+  role: varchar("role").notNull().default("field_staff"), // field_staff, supervisor, etc.
+  assignedArea: text("assigned_area"), // Geographic area or specific zones
+  isActive: integer("is_active").default(1), // 1 for active, 0 for inactive
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertStaffSchema = createInsertSchema(staff).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertStaff = z.infer<typeof insertStaffSchema>;
+export type Staff = typeof staff.$inferSelect;
+
+// Complaint assignments to staff
+export const complaintAssignments = pgTable("complaint_assignments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  complaintId: varchar("complaint_id").notNull(),
+  staffId: varchar("staff_id").notNull(),
+  assignedBy: varchar("assigned_by").notNull(), // Admin user ID
+  assignedAt: timestamp("assigned_at").defaultNow(),
+  message: text("message"), // Optional message from admin to staff
+});
+
+export const insertAssignmentSchema = createInsertSchema(complaintAssignments).omit({
+  id: true,
+  assignedAt: true,
+});
+
+export type InsertAssignment = z.infer<typeof insertAssignmentSchema>;
+export type Assignment = typeof complaintAssignments.$inferSelect;
+
+// WhatsApp requests table for handling bot interactions
+export const whatsappRequests = pgTable("whatsapp_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  phoneNumber: text("phone_number").notNull(),
+  message: text("message").notNull(),
+  requestType: varchar("request_type").notNull(), // 'complaint', 'status_check', 'general'
+  complaintId: varchar("complaint_id"), // If related to a specific complaint
+  status: varchar("status").notNull().default("pending"), // pending, processed, failed
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertWhatsAppRequestSchema = createInsertSchema(whatsappRequests).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertWhatsAppRequest = z.infer<typeof insertWhatsAppRequestSchema>;
+export type WhatsAppRequest = typeof whatsappRequests.$inferSelect;

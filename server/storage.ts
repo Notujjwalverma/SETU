@@ -1,30 +1,69 @@
-import { type User, type InsertUser, type Complaint, type InsertComplaint, type StatusHistory, type InsertStatusHistory } from "@shared/schema";
+import { 
+  type User, 
+  type InsertUser, 
+  type Complaint, 
+  type InsertComplaint, 
+  type StatusHistory, 
+  type InsertStatusHistory,
+  type Staff,
+  type InsertStaff,
+  type Assignment,
+  type InsertAssignment,
+  type WhatsAppRequest,
+  type InsertWhatsAppRequest
+} from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
+  // User management
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   authenticateUser(username: string, password: string): Promise<User | null>;
   
+  // Complaint management
   createComplaint(complaint: InsertComplaint): Promise<Complaint>;
   getComplaint(complaintId: string): Promise<Complaint | undefined>;
-  getAllComplaints(options?: { category?: string; status?: string; limit?: number; offset?: number }): Promise<Complaint[]>;
+  getAllComplaints(options?: { category?: string; status?: string; limit?: number; offset?: number; date?: string }): Promise<Complaint[]>;
   updateComplaintStatus(complaintId: string, status: string, userId?: string): Promise<void>;
   
+  // Status history
   addStatusHistory(history: InsertStatusHistory): Promise<StatusHistory>;
   getStatusHistory(complaintId: string): Promise<StatusHistory[]>;
+  
+  // Staff management
+  createStaff(staff: InsertStaff): Promise<Staff>;
+  getAllStaff(): Promise<Staff[]>;
+  getStaffById(id: string): Promise<Staff | undefined>;
+  updateStaff(id: string, updates: Partial<InsertStaff>): Promise<Staff | undefined>;
+  deleteStaff(id: string): Promise<boolean>;
+  
+  // Assignment management
+  assignComplaintToStaff(assignment: InsertAssignment): Promise<Assignment>;
+  getAssignmentsByStaff(staffId: string): Promise<Assignment[]>;
+  getAssignmentsByComplaint(complaintId: string): Promise<Assignment[]>;
+  
+  // WhatsApp integration
+  createWhatsAppRequest(request: InsertWhatsAppRequest): Promise<WhatsAppRequest>;
+  getWhatsAppRequests(status?: string): Promise<WhatsAppRequest[]>;
+  updateWhatsAppRequestStatus(id: string, status: string): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
   private complaints: Map<string, Complaint>;
   private statusHistory: Map<string, StatusHistory[]>;
+  private staff: Map<string, Staff>;
+  private assignments: Map<string, Assignment>;
+  private whatsappRequests: Map<string, WhatsAppRequest>;
 
   constructor() {
     this.users = new Map();
     this.complaints = new Map();
     this.statusHistory = new Map();
+    this.staff = new Map();
+    this.assignments = new Map();
+    this.whatsappRequests = new Map();
   }
 
   async getUser(id: string): Promise<User | undefined> {
@@ -99,7 +138,7 @@ export class MemStorage implements IStorage {
     return this.complaints.get(complaintId);
   }
 
-  async getAllComplaints(options?: { category?: string; status?: string; limit?: number; offset?: number }): Promise<Complaint[]> {
+  async getAllComplaints(options?: { category?: string; status?: string; limit?: number; offset?: number; date?: string }): Promise<Complaint[]> {
     let complaints = Array.from(this.complaints.values());
     
     if (options?.category) {
@@ -108,6 +147,14 @@ export class MemStorage implements IStorage {
     
     if (options?.status) {
       complaints = complaints.filter(c => c.status === options.status);
+    }
+    
+    if (options?.date) {
+      const targetDate = new Date(options.date);
+      complaints = complaints.filter(c => {
+        const complaintDate = new Date(c.createdAt!);
+        return complaintDate.toDateString() === targetDate.toDateString();
+      });
     }
     
     // Sort by creation date (newest first)
@@ -160,15 +207,139 @@ export class MemStorage implements IStorage {
   async getStatusHistory(complaintId: string): Promise<StatusHistory[]> {
     return this.statusHistory.get(complaintId) || [];
   }
+
+  // Staff management methods
+  async createStaff(insertStaff: InsertStaff): Promise<Staff> {
+    const id = randomUUID();
+    const now = new Date();
+    const staff: Staff = {
+      ...insertStaff,
+      id,
+      isActive: insertStaff.isActive ?? 1,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.staff.set(id, staff);
+    return staff;
+  }
+
+  async getAllStaff(): Promise<Staff[]> {
+    return Array.from(this.staff.values()).filter(s => s.isActive === 1);
+  }
+
+  async getStaffById(id: string): Promise<Staff | undefined> {
+    return this.staff.get(id);
+  }
+
+  async updateStaff(id: string, updates: Partial<InsertStaff>): Promise<Staff | undefined> {
+    const staff = this.staff.get(id);
+    if (staff) {
+      const updatedStaff = {
+        ...staff,
+        ...updates,
+        updatedAt: new Date(),
+      };
+      this.staff.set(id, updatedStaff);
+      return updatedStaff;
+    }
+    return undefined;
+  }
+
+  async deleteStaff(id: string): Promise<boolean> {
+    const staff = this.staff.get(id);
+    if (staff) {
+      staff.isActive = 0;
+      staff.updatedAt = new Date();
+      this.staff.set(id, staff);
+      return true;
+    }
+    return false;
+  }
+
+  // Assignment methods
+  async assignComplaintToStaff(insertAssignment: InsertAssignment): Promise<Assignment> {
+    const id = randomUUID();
+    const assignment: Assignment = {
+      ...insertAssignment,
+      id,
+      assignedAt: new Date(),
+    };
+    this.assignments.set(id, assignment);
+    return assignment;
+  }
+
+  async getAssignmentsByStaff(staffId: string): Promise<Assignment[]> {
+    return Array.from(this.assignments.values()).filter(a => a.staffId === staffId);
+  }
+
+  async getAssignmentsByComplaint(complaintId: string): Promise<Assignment[]> {
+    return Array.from(this.assignments.values()).filter(a => a.complaintId === complaintId);
+  }
+
+  // WhatsApp methods
+  async createWhatsAppRequest(insertRequest: InsertWhatsAppRequest): Promise<WhatsAppRequest> {
+    const id = randomUUID();
+    const request: WhatsAppRequest = {
+      ...insertRequest,
+      id,
+      createdAt: new Date(),
+    };
+    this.whatsappRequests.set(id, request);
+    return request;
+  }
+
+  async getWhatsAppRequests(status?: string): Promise<WhatsAppRequest[]> {
+    let requests = Array.from(this.whatsappRequests.values());
+    if (status) {
+      requests = requests.filter(r => r.status === status);
+    }
+    return requests.sort((a, b) => new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime());
+  }
+
+  async updateWhatsAppRequestStatus(id: string, status: string): Promise<void> {
+    const request = this.whatsappRequests.get(id);
+    if (request) {
+      request.status = status;
+      this.whatsappRequests.set(id, request);
+    }
+  }
 }
 
 export const storage = new MemStorage();
 
-// Create default admin user
+// Create default admin user and some sample staff
 storage.createUser({
   username: "admin",
   password: "admin123", // In production, this should be hashed
   role: "admin",
   name: "Administrator",
   department: "Municipal Corporation",
+});
+
+// Create sample staff members
+storage.createStaff({
+  name: "राज कुमार",
+  email: "raj.kumar@jharkhand.gov.in",
+  phone: "+91-9876543210",
+  department: "Road Maintenance",
+  role: "field_staff",
+  assignedArea: "Ranchi Zone 1",
+});
+
+storage.createStaff({
+  name: "प्रिया शर्मा",
+  email: "priya.sharma@jharkhand.gov.in", 
+  phone: "+91-9876543211",
+  department: "Water Management",
+  role: "field_staff",
+  assignedArea: "Ranchi Zone 2",
+});
+
+storage.createStaff({
+  name: "अमित सिंह",
+  email: "amit.singh@jharkhand.gov.in",
+  phone: "+91-9876543212", 
+  department: "Sanitation",
+  role: "supervisor",
+  assignedArea: "Ranchi Central",
 });
