@@ -4,37 +4,53 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LanguageProvider } from "@/hooks/use-language";
+import { AdminProvider } from "@/hooks/use-admin";
 import Header from "@/components/layout/header";
 import Home from "@/pages/home";
 import ReportIssue from "@/pages/report-issue";
 import TrackComplaint from "@/pages/track-complaint";
 import About from "@/pages/about";
+import AdminLogin from "@/pages/admin-login";
+import AdminDashboard from "@/pages/admin-dashboard";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <Switch>
-        <Route path="/" component={Home} />
-        <Route path="/report" component={ReportIssue} />
-        <Route path="/track" component={TrackComplaint} />
-        <Route path="/about" component={About} />
-        <Route component={NotFound} />
-      </Switch>
-    </div>
+    <Switch>
+      {/* Admin Routes */}
+      <Route path="/admin/login" component={AdminLogin} />
+      <Route path="/admin/dashboard" component={AdminDashboard} />
+      
+      {/* Public Routes */}
+      <Route path="/" nest>
+        <div className="min-h-screen bg-background">
+          <Header />
+          <Switch>
+            <Route path="/" component={Home} />
+            <Route path="/report" component={ReportIssue} />
+            <Route path="/track" component={TrackComplaint} />
+            <Route path="/about" component={About} />
+            <Route component={NotFound} />
+          </Switch>
+        </div>
+      </Route>
+      
+      <Route component={NotFound} />
+    </Switch>
   );
 }
 
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <LanguageProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-        </TooltipProvider>
-      </LanguageProvider>
+      <AdminProvider>
+        <LanguageProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Router />
+          </TooltipProvider>
+        </LanguageProvider>
+      </AdminProvider>
     </QueryClientProvider>
   );
 }

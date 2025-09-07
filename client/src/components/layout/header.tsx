@@ -15,6 +15,10 @@ export default function Header() {
     { path: "/about", label: "के बारे में" },
   ];
 
+  const adminItems = [
+    { path: "/admin/login", label: "अधिकारी लॉगिन" },
+  ];
+
   return (
     <header className="bg-card border-b border-border sticky top-0 z-50 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -56,6 +60,16 @@ export default function Header() {
                 </button>
               </Link>
             ))}
+            
+            {/* Admin Link */}
+            <Link href="/admin/login">
+              <button
+                className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                data-testid="nav-admin"
+              >
+                {t("अधिकारी लॉगिन")}
+              </button>
+            </Link>
           </nav>
 
           {/* Language Toggle and Mobile Menu */}
