@@ -12,6 +12,7 @@ import TrackComplaint from "@/pages/track-complaint";
 import About from "@/pages/about";
 import AdminLogin from "@/pages/admin-login";
 import AdminDashboard from "@/pages/admin-dashboard";
+import StaffManagement from "@/pages/staff-management";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -20,6 +21,7 @@ function Router() {
       {/* Admin Routes */}
       <Route path="/admin/login" component={AdminLogin} />
       <Route path="/admin/dashboard" component={AdminDashboard} />
+      <Route path="/admin/staff" component={StaffManagement} />
       
       {/* Public Routes */}
       <Route path="/" nest>

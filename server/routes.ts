@@ -1,7 +1,7 @@
 import express, { type Express, type Request, type Response, type NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertComplaintSchema } from "@shared/schema";
+import { insertComplaintSchema, insertStaffSchema, insertAssignmentSchema } from "@shared/schema";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -291,6 +291,344 @@ export async function registerRoutes(app: Express): Promise<Server> {
         success: false,
         message: "Internal server error",
       });
+    }
+  });
+
+  // Staff Management Routes
+  
+  // GET /api/staff - Get all staff
+  app.get("/api/staff", requireAdmin, async (req, res) => {
+    try {
+      const staff = await storage.getAllStaff();
+      res.json({ success: true, staff });
+    } catch (error) {
+      console.error("Error fetching staff:", error);
+      res.status(500).json({
+        success: false,
+        message: "Internal server error",
+      });
+    }
+  });
+
+  // POST /api/staff - Create new staff member
+  app.post("/api/staff", requireAdmin, async (req, res) => {
+    try {
+      const validatedData = insertStaffSchema.parse(req.body);
+      const staff = await storage.createStaff(validatedData);
+      res.json({ success: true, staff });
+    } catch (error) {
+      console.error("Error creating staff:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to create staff member",
+      });
+    }
+  });
+
+  // PUT /api/staff/:id - Update staff member
+  app.put("/api/staff/:id", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      const staff = await storage.updateStaff(id, updates);
+      if (!staff) {
+        return res.status(404).json({
+          success: false,
+          message: "Staff member not found",
+        });
+      }
+      res.json({ success: true, staff });
+    } catch (error) {
+      console.error("Error updating staff:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to update staff member",
+      });
+    }
+  });
+
+  // DELETE /api/staff/:id - Deactivate staff member
+  app.delete("/api/staff/:id", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.deleteStaff(id);
+      if (!success) {
+        return res.status(404).json({
+          success: false,
+          message: "Staff member not found",
+        });
+      }
+      res.json({ success: true, message: "Staff member deactivated" });
+    } catch (error) {
+      console.error("Error deleting staff:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to deactivate staff member",
+      });
+    }
+  });
+
+  // POST /api/assignments - Assign complaint to staff
+  app.post("/api/assignments", requireAdmin, async (req, res) => {
+    try {
+      const validatedData = insertAssignmentSchema.parse(req.body);
+      const assignment = await storage.assignComplaintToStaff({
+        ...validatedData,
+        assignedBy: req.user.id,
+      });
+      res.json({ success: true, assignment });
+    } catch (error) {
+      console.error("Error creating assignment:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to assign complaint",
+      });
+    }
+  });
+
+  // GET /api/export/daily - Export daily complaint data
+  app.get("/api/export/daily", requireAdmin, async (req, res) => {
+    try {
+      const { date } = req.query;
+      const targetDate = date ? new Date(date as string) : new Date();
+      const dateString = targetDate.toISOString().split('T')[0];
+      
+      const complaints = await storage.getAllComplaints({ date: dateString });
+      
+      res.json({
+        success: true,
+        data: {
+          date: dateString,
+          totalComplaints: complaints.length,
+          complaints: complaints.map(c => ({
+            complaintId: c.complaintId,
+            title: c.title,
+            category: c.category,
+            status: c.status,
+            address: c.address,
+            createdAt: c.createdAt,
+          })),
+        },
+      });
+    } catch (error) {
+      console.error("Error exporting data:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to export data",
+      });
+    }
+  });
+
+  // WhatsApp Integration Routes
+  
+  // POST /api/whatsapp/webhook - Handle WhatsApp webhook
+  app.post("/api/whatsapp/webhook", async (req, res) => {
+    try {
+      const { phoneNumber, message } = req.body;
+      
+      // Create WhatsApp request record
+      await storage.createWhatsAppRequest({
+        phoneNumber,
+        message,
+        requestType: 'complaint', // Default to complaint
+        status: 'pending',
+      });
+      
+      res.json({ success: true, message: "Request received" });
+    } catch (error) {
+      console.error("Error processing WhatsApp webhook:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to process request",
+      });
+    }
+  });
+
+  // GET /api/whatsapp/requests - Get WhatsApp requests
+  app.get("/api/whatsapp/requests", requireAdmin, async (req, res) => {
+    try {
+      const { status } = req.query;
+      const requests = await storage.getWhatsAppRequests(status as string);
+      res.json({ success: true, requests });
+    } catch (error) {
+      console.error("Error fetching WhatsApp requests:", error);
+      res.status(500).json({
+        success: false,
+        message: "Internal server error",
+      });
+    }
+  });
+
+  // Staff Management Routes
+  app.get("/api/staff", requireAdmin, async (req, res) => {
+    try {
+      const staff = await storage.getAllStaff();
+      res.json({ success: true, staff });
+    } catch (error) {
+      console.error("Error fetching staff:", error);
+      res.status(500).json({ success: false, message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/staff", requireAdmin, async (req, res) => {
+    try {
+      const { name, email, phone, department, role, assignedArea } = req.body;
+      
+      if (!name || !email || !department) {
+        return res.status(400).json({
+          success: false,
+          message: "Name, email, and department are required",
+        });
+      }
+      
+      const staff = await storage.createStaff({
+        name,
+        email,
+        phone: phone || null,
+        department,
+        role: role || "field_staff",
+        assignedArea: assignedArea || null,
+      });
+      
+      res.json({ success: true, staff });
+    } catch (error) {
+      console.error("Error creating staff:", error);
+      res.status(500).json({ success: false, message: "Internal server error" });
+    }
+  });
+
+  app.put("/api/staff/:id", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      
+      const staff = await storage.updateStaff(id, updates);
+      
+      if (!staff) {
+        return res.status(404).json({ success: false, message: "Staff not found" });
+      }
+      
+      res.json({ success: true, staff });
+    } catch (error) {
+      console.error("Error updating staff:", error);
+      res.status(500).json({ success: false, message: "Internal server error" });
+    }
+  });
+
+  app.delete("/api/staff/:id", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.deleteStaff(id);
+      
+      if (!success) {
+        return res.status(404).json({ success: false, message: "Staff not found" });
+      }
+      
+      res.json({ success: true, message: "Staff deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting staff:", error);
+      res.status(500).json({ success: false, message: "Internal server error" });
+    }
+  });
+
+  // Assignment Routes
+  app.post("/api/complaints/:complaintId/assign", requireAdmin, async (req, res) => {
+    try {
+      const { complaintId } = req.params;
+      const { staffId, message } = req.body;
+      
+      if (!staffId) {
+        return res.status(400).json({
+          success: false,
+          message: "Staff ID is required",
+        });
+      }
+      
+      const assignment = await storage.assignComplaintToStaff({
+        complaintId,
+        staffId,
+        assignedBy: req.user.id,
+        message: message || null,
+      });
+      
+      // Update complaint status to "Assigned"
+      await storage.updateComplaintStatus(complaintId, "Assigned", req.user.id);
+      
+      res.json({ success: true, assignment });
+    } catch (error) {
+      console.error("Error assigning complaint:", error);
+      res.status(500).json({ success: false, message: "Internal server error" });
+    }
+  });
+
+  // Export Routes
+  app.get("/api/export/daily", requireAdmin, async (req, res) => {
+    try {
+      const { date } = req.query;
+      const targetDate = date ? new Date(date as string) : new Date();
+      
+      const complaints = await storage.getAllComplaints({ 
+        date: targetDate.toISOString().split('T')[0] 
+      });
+      
+      res.json({ 
+        success: true, 
+        data: {
+          date: targetDate.toISOString().split('T')[0],
+          complaints,
+          summary: {
+            total: complaints.length,
+            reported: complaints.filter(c => c.status === "Reported").length,
+            verified: complaints.filter(c => c.status === "Verified").length,
+            assigned: complaints.filter(c => c.status === "Assigned").length,
+            resolved: complaints.filter(c => c.status === "Resolved").length,
+          }
+        }
+      });
+    } catch (error) {
+      console.error("Error exporting data:", error);
+      res.status(500).json({ success: false, message: "Internal server error" });
+    }
+  });
+
+  // WhatsApp webhook endpoint
+  app.post("/api/whatsapp/webhook", async (req, res) => {
+    try {
+      const { phoneNumber, message, type } = req.body;
+      
+      if (!phoneNumber || !message) {
+        return res.status(400).json({
+          success: false,
+          message: "Phone number and message are required",
+        });
+      }
+      
+      const request = await storage.createWhatsAppRequest({
+        phoneNumber,
+        message,
+        requestType: type || "general",
+        status: "pending",
+      });
+      
+      // Process the request based on type
+      let response = "आपका संदेश प्राप्त हुआ है। हम जल्द ही आपसे संपर्क करेंगे।";
+      
+      if (message.toLowerCase().includes("शिकायत") || message.toLowerCase().includes("complaint")) {
+        response = "शिकायत दर्ज करने के लिए कृपया इस लिंक पर जाएं: https://setu.jharkhand.gov.in/report";
+      } else if (message.toLowerCase().includes("स्थिति") || message.toLowerCase().includes("status")) {
+        response = "अपनी शिकायत की स्थिति जांचने के लिए कृपया इस लिंक पर जाएं: https://setu.jharkhand.gov.in/track";
+      }
+      
+      await storage.updateWhatsAppRequestStatus(request.id, "processed");
+      
+      res.json({ 
+        success: true, 
+        response,
+        requestId: request.id 
+      });
+    } catch (error) {
+      console.error("Error processing WhatsApp request:", error);
+      res.status(500).json({ success: false, message: "Internal server error" });
     }
   });
 

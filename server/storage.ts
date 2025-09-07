@@ -215,6 +215,9 @@ export class MemStorage implements IStorage {
     const staff: Staff = {
       ...insertStaff,
       id,
+      role: insertStaff.role || "field_staff",
+      phone: insertStaff.phone || null,
+      assignedArea: insertStaff.assignedArea || null,
       isActive: insertStaff.isActive ?? 1,
       createdAt: now,
       updatedAt: now,
@@ -262,6 +265,7 @@ export class MemStorage implements IStorage {
     const assignment: Assignment = {
       ...insertAssignment,
       id,
+      message: insertAssignment.message || null,
       assignedAt: new Date(),
     };
     this.assignments.set(id, assignment);
@@ -282,6 +286,8 @@ export class MemStorage implements IStorage {
     const request: WhatsAppRequest = {
       ...insertRequest,
       id,
+      complaintId: insertRequest.complaintId || null,
+      status: insertRequest.status || "pending",
       createdAt: new Date(),
     };
     this.whatsappRequests.set(id, request);

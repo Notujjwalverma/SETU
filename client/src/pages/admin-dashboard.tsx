@@ -20,7 +20,8 @@ import {
   AlertCircle,
   MapPin,
   Calendar,
-  Hash
+  Hash,
+  Users
 } from "lucide-react";
 import { format } from "date-fns";
 import { useLocation } from "wouter";
@@ -161,15 +162,27 @@ export default function AdminDashboard() {
                 </p>
               </div>
             </div>
-            <Button
-              onClick={handleLogout}
-              variant="outline"
-              className="flex items-center space-x-2"
-              data-testid="button-logout"
-            >
-              <LogOut className="h-4 w-4" />
-              <span>{t("लॉगआउट")}</span>
-            </Button>
+            <div className="flex items-center space-x-3">
+              <Button
+                onClick={() => setLocation("/admin/staff")}
+                variant="outline"
+                className="flex items-center space-x-2"
+                data-testid="button-staff-management"
+              >
+                <Users className="h-4 w-4" />
+                <span>{t("स्टाफ प्रबंधन")}</span>
+              </Button>
+              
+              <Button
+                onClick={handleLogout}
+                variant="outline"
+                className="flex items-center space-x-2"
+                data-testid="button-logout"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>{t("लॉगआउट")}</span>
+              </Button>
+            </div>
           </div>
         </div>
       </header>
