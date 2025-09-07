@@ -5,11 +5,12 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  authenticateUser(username: string, password: string): Promise<User | null>;
   
   createComplaint(complaint: InsertComplaint): Promise<Complaint>;
   getComplaint(complaintId: string): Promise<Complaint | undefined>;
   getAllComplaints(options?: { category?: string; status?: string; limit?: number; offset?: number }): Promise<Complaint[]>;
-  updateComplaintStatus(complaintId: string, status: string): Promise<void>;
+  updateComplaintStatus(complaintId: string, status: string, userId?: string): Promise<void>;
   
   addStatusHistory(history: InsertStatusHistory): Promise<StatusHistory>;
   getStatusHistory(complaintId: string): Promise<StatusHistory[]>;
@@ -38,9 +39,24 @@ export class MemStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
-    const user: User = { ...insertUser, id };
+    const user: User = { 
+      ...insertUser, 
+      id,
+      role: insertUser.role || "citizen",
+      name: insertUser.name || null,
+      department: insertUser.department || null,
+      createdAt: new Date(),
+    };
     this.users.set(id, user);
     return user;
+  }
+
+  async authenticateUser(username: string, password: string): Promise<User | null> {
+    const user = await this.getUserByUsername(username);
+    if (user && user.password === password) {
+      return user;
+    }
+    return null;
   }
 
   generateComplaintId(): string {
@@ -108,12 +124,19 @@ export class MemStorage implements IStorage {
     return complaints;
   }
 
-  async updateComplaintStatus(complaintId: string, status: string): Promise<void> {
+  async updateComplaintStatus(complaintId: string, status: string, userId?: string): Promise<void> {
     const complaint = this.complaints.get(complaintId);
     if (complaint) {
       complaint.status = status;
       complaint.updatedAt = new Date();
       this.complaints.set(complaintId, complaint);
+      
+      // Add status history entry
+      await this.addStatusHistory({
+        complaintId,
+        status,
+        description: `Status updated to ${status}${userId ? ` by official` : ''}`,
+      });
     }
   }
 
@@ -140,3 +163,12 @@ export class MemStorage implements IStorage {
 }
 
 export const storage = new MemStorage();
+
+// Create default admin user
+storage.createUser({
+  username: "admin",
+  password: "admin123", // In production, this should be hashed
+  role: "admin",
+  name: "Administrator",
+  department: "Municipal Corporation",
+});
