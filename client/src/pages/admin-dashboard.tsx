@@ -51,24 +51,19 @@ export default function AdminDashboard() {
 
   const { data: complaints, isLoading } = useQuery<{ complaints: ComplaintData[] }>({
     queryKey: ["/api/complaints", filterStatus, filterCategory],
-    queryFn: () => {
+    queryFn: async () => {
       const params = new URLSearchParams();
       if (filterStatus) params.append("status", filterStatus);
       if (filterCategory) params.append("category", filterCategory);
       
-      return apiRequest(`/api/complaints?${params.toString()}`);
+      const response = await apiRequest("GET", `/api/complaints?${params.toString()}`);
+      return response.json();
     },
   });
 
   const updateStatusMutation = useMutation({
     mutationFn: async ({ complaintId, status }: { complaintId: string; status: string }) => {
-      await apiRequest(`/api/complaints/${complaintId}/status`, {
-        method: "PUT",
-        body: JSON.stringify({ status }),
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+      await apiRequest("PUT", `/api/complaints/${complaintId}/status`, { status });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/complaints"] });
@@ -129,7 +124,7 @@ export default function AdminDashboard() {
     }
   };
 
-  const filteredComplaints = complaints?.complaints?.filter(complaint =>
+  const filteredComplaints = complaints?.complaints?.filter((complaint: ComplaintData) =>
     complaint.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
     complaint.complaintId.toLowerCase().includes(searchTerm.toLowerCase()) ||
     complaint.address.toLowerCase().includes(searchTerm.toLowerCase())
@@ -137,10 +132,10 @@ export default function AdminDashboard() {
 
   const stats = {
     total: complaints?.complaints?.length || 0,
-    reported: complaints?.complaints?.filter(c => c.status === "Reported").length || 0,
-    verified: complaints?.complaints?.filter(c => c.status === "Verified").length || 0,
-    assigned: complaints?.complaints?.filter(c => c.status === "Assigned").length || 0,
-    resolved: complaints?.complaints?.filter(c => c.status === "Resolved").length || 0,
+    reported: complaints?.complaints?.filter((c: ComplaintData) => c.status === "Reported").length || 0,
+    verified: complaints?.complaints?.filter((c: ComplaintData) => c.status === "Verified").length || 0,
+    assigned: complaints?.complaints?.filter((c: ComplaintData) => c.status === "Assigned").length || 0,
+    resolved: complaints?.complaints?.filter((c: ComplaintData) => c.status === "Resolved").length || 0,
   };
 
   return (
@@ -303,7 +298,7 @@ export default function AdminDashboard() {
               </div>
             ) : (
               <div className="space-y-4">
-                {filteredComplaints.map((complaint) => (
+                {filteredComplaints.map((complaint: ComplaintData) => (
                   <Card key={complaint.id} className="hover:shadow-md transition-shadow" data-testid={`complaint-card-${complaint.complaintId}`}>
                     <CardContent className="p-6">
                       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">

@@ -77,11 +77,7 @@ export default function StaffManagement() {
 
   const createStaffMutation = useMutation({
     mutationFn: async (data: StaffFormData) => {
-      await apiRequest("/api/staff", {
-        method: "POST",
-        body: JSON.stringify(data),
-        headers: { "Content-Type": "application/json" },
-      });
+      await apiRequest("POST", "/api/staff", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/staff"] });
@@ -103,11 +99,7 @@ export default function StaffManagement() {
 
   const updateStaffMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: StaffFormData }) => {
-      await apiRequest(`/api/staff/${id}`, {
-        method: "PUT",
-        body: JSON.stringify(data),
-        headers: { "Content-Type": "application/json" },
-      });
+      await apiRequest("PUT", `/api/staff/${id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/staff"] });
@@ -130,9 +122,7 @@ export default function StaffManagement() {
 
   const deleteStaffMutation = useMutation({
     mutationFn: async (id: string) => {
-      await apiRequest(`/api/staff/${id}`, {
-        method: "DELETE",
-      });
+      await apiRequest("DELETE", `/api/staff/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/staff"] });
@@ -152,7 +142,8 @@ export default function StaffManagement() {
 
   const exportDailyDataMutation = useMutation({
     mutationFn: async (date: string) => {
-      return await apiRequest(`/api/export/daily?date=${date}`);
+      const response = await apiRequest("GET", `/api/export/daily?date=${date}`);
+      return response.json();
     },
     onSuccess: (data: any) => {
       // Create CSV content
