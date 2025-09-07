@@ -1,0 +1,141 @@
+Generate a full-stack web application for a government-hosted civic issue reporting platform for the State of Jharkhand, India. The platform will be used by citizens to report infrastructure issues such as potholes, waterlogging, broken streetlights, garbage, etc., and will be hosted and maintained by the Government of Jharkhand.
+
+Part 1: Frontend (Citizen Portal)
+
+Framework: React.js
+Styling: Tailwind CSS
+Routing: React Router DOM
+Form Validation: React Hook Form or custom validation
+Data Submission: Axios
+
+Frontend Requirements:
+
+Landing Page:
+
+Welcome message, Government of Jharkhand branding (logo, colors)
+
+Navigation bar: Home, Report Issue, Track Complaint, About the Portal
+
+Language toggle: Hindi and English
+
+Report Issue Page:
+
+A structured form with the following fields:
+
+Title (text input)
+
+Description (textarea)
+
+Category (dropdown): Pothole, Water Logging, Garbage, Lighting, Other
+
+Address (text input)
+
+GPS Location (auto-detect with manual override)
+
+Upload Image (.jpg/.jpeg/.png, max 5MB)
+
+Upload Video (optional, .mp4, max 20MB)
+
+Auto-assign a unique complaint ID
+
+On submission, POST the data to /api/complaints (backend)
+
+Show success/error toast notifications
+
+Track Complaint Page:
+
+Input: Complaint ID
+
+On submission, fetch status from /api/complaints/:id
+
+Display complaint details (title, date, category, media thumbnails, current status: Reported, Verified, Assigned, Resolved)
+
+About Page:
+
+Static content explaining the purpose, how it helps improve Jharkhand’s infrastructure, citizen rights, and how complaints are handled
+
+Accessibility:
+
+Fully responsive (mobile-friendly)
+
+Hindi language support (text labels, buttons)
+
+WCAG-compliant for screen readers (basic ARIA tags)
+
+Part 2: Backend (API Server)
+
+Framework: Node.js with Express.js
+Database: MongoDB (with Mongoose ORM)
+Middleware: Multer (file upload), CORS, dotenv, morgan (logging)
+
+Backend Requirements:
+
+API Endpoints:
+
+POST /api/complaints
+
+Accept multipart/form-data
+
+Save data to MongoDB: title, description, category, location, imagePath, videoPath, complaintId, status, timestamp
+
+Set default status: "Reported"
+
+Return response with complaint ID and submission confirmation
+
+GET /api/complaints/:complaintId
+
+Return complaint data: title, description, category, status, timestamps, media URLs
+
+GET /api/complaints (for admin use)
+
+Return all complaints in paginated format
+
+Optional query params: category, status, date range
+
+Upload Handling:
+
+Store files in /uploads folder (or use AWS S3 / DigitalOcean Spaces)
+
+Serve static files from Express (GET /uploads/:filename)
+
+Environment Setup:
+
+.env file with MONGO_URI, PORT, etc.
+
+Use nodemon for development
+
+Secure file types and max file size
+
+Part 3: Project Structure
+
+/client (React frontend)
+
+/server (Node + Express backend)
+
+/uploads (uploaded media)
+
+/routes
+
+/models
+
+/controllers
+
+/config
+
+README.md with clear setup instructions for government developers
+
+Part 4: Optional Enhancements
+
+Add basic admin login (username/password, JWT) for officials to view complaints
+
+Add SMS acknowledgment (Twilio or Exotel) with complaint ID after submission
+
+Use UUID for unique complaint IDs
+
+Set up a dashboard for real-time analytics (e.g. number of complaints per district or category)
+
+Logging of user IPs and timestamps for audit
+
+Tone: This is an official public-facing government platform to improve transparency and civic services in Jharkhand. Prioritize usability, accessibility, and security.
+
+✨ Deliver complete code with clear file names, modular structure, and inline comments.
