@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLanguage } from "@/hooks/use-language";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,16 @@ export default function TrackComplaint() {
   const { t } = useLanguage();
   const [complaintId, setComplaintId] = useState("");
   const [searchComplaintId, setSearchComplaintId] = useState("");
+
+  // Check URL parameters for pre-filled complaint ID
+  React.useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const id = urlParams.get('id');
+    if (id) {
+      setComplaintId(id);
+      setSearchComplaintId(id);
+    }
+  }, []);
 
   const { data, isLoading, error } = useQuery<ComplaintDetails>({
     queryKey: ['/api/complaints', searchComplaintId],
