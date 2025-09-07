@@ -22,12 +22,16 @@ export default function Header() {
           <div className="flex items-center space-x-4">
             {/* Government Logo and Branding */}
             <div className="flex items-center space-x-3">
-              <div className="w-12 h-12 bg-primary rounded-lg flex items-center justify-center">
-                <Landmark className="text-primary-foreground text-xl" />
+              <div className="w-12 h-12 flex items-center justify-center">
+                <img 
+                  src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Jharkhand_Rajakiya_Chihna.svg/1200px-Jharkhand_Rajakiya_Chihna.svg.png"
+                  alt="Jharkhand Government Logo"
+                  className="w-12 h-12 object-contain"
+                />
               </div>
               <div className="flex flex-col">
                 <h1 className="font-bold text-lg text-foreground">
-                  {t("झारखंड सिविक पोर्टल")}
+                  SETU - {t("झारखंड सिविक पोर्टल")}
                 </h1>
                 <p className="text-sm text-muted-foreground">
                   {t("झारखंड सरकार")}

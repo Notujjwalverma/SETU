@@ -2,6 +2,7 @@ export const translations = {
   en: {
     // Header
     "सिविक पोर्टल": "Civic Portal",
+    "झारखंड सिविक पोर्टल": "Jharkhand Civic Portal",
     "झारखंड सरकार": "Government of Jharkhand",
     "होम": "Home",
     "शिकायत दर्ज करें": "Report Issue",
@@ -48,7 +49,7 @@ export const translations = {
     "कोई शिकायत नहीं मिली": "No complaint found",
 
     // About Page
-    "झारखंड सिविक पोर्टल के बारे में": "About Jharkhand Civic Portal",
+    "झारखंड सिविक पोर्टल के बारे में": "About SETU - Jharkhand Civic Portal",
     "हमारी दृष्टि और मिशन": "Our Vision & Mission",
     "दृष्टि": "Vision",
     "मिशन": "Mission",

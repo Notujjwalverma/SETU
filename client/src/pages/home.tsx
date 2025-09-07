@@ -43,10 +43,15 @@ export default function Home() {
       <div className="relative bg-gradient-to-br from-primary to-secondary text-primary-foreground py-20">
         <div className="absolute inset-0 bg-black bg-opacity-10"></div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-4xl md:text-6xl font-bold mb-6" data-testid="text-hero-title">
-            {t("मिलकर बनाएं बेहतर झारखंड")}
-          </h1>
-          <p className="text-xl md:text-2xl mb-8 opacity-90" data-testid="text-hero-subtitle">
+          <div className="mb-6">
+            <h1 className="text-5xl md:text-7xl font-bold mb-2" data-testid="text-hero-title">
+              SETU
+            </h1>
+            <h2 className="text-3xl md:text-5xl font-semibold" data-testid="text-hero-subtitle">
+              {t("मिलकर बनाएं बेहतर झारखंड")}
+            </h2>
+          </div>
+          <p className="text-xl md:text-2xl mb-8 opacity-90" data-testid="text-hero-description">
             {t("सिविक समस्याओं की रिपोर्ट करें और अपने समुदाय के बुनियादी ढांचे में सुधार में मदद करें")}
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">

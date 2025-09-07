@@ -29,6 +29,7 @@ export const complaintStatusHistory = pgTable("complaint_status_history", {
 
 export const insertComplaintSchema = createInsertSchema(complaints).omit({
   id: true,
+  complaintId: true,
   createdAt: true,
   updatedAt: true,
 }).extend({
