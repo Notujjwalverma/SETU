@@ -249,24 +249,24 @@ export default function AdminDashboard() {
                   />
                 </div>
               </div>
-              <Select value={filterStatus} onValueChange={setFilterStatus}>
+              <Select value={filterStatus} onValueChange={(value) => setFilterStatus(value === "all" ? "" : value)}>
                 <SelectTrigger className="w-full md:w-48" data-testid="select-status-filter">
                   <SelectValue placeholder={t("स्थिति के अनुसार फ़िल्टर करें")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">{t("सभी स्थितियां")}</SelectItem>
+                  <SelectItem value="all">{t("सभी स्थितियां")}</SelectItem>
                   <SelectItem value="Reported">{t("रिपोर्ट की गई")}</SelectItem>
                   <SelectItem value="Verified">{t("सत्यापित")}</SelectItem>
                   <SelectItem value="Assigned">{t("सौंपी गई")}</SelectItem>
                   <SelectItem value="Resolved">{t("हल की गई")}</SelectItem>
                 </SelectContent>
               </Select>
-              <Select value={filterCategory} onValueChange={setFilterCategory}>
+              <Select value={filterCategory} onValueChange={(value) => setFilterCategory(value === "all" ? "" : value)}>
                 <SelectTrigger className="w-full md:w-48" data-testid="select-category-filter">
                   <SelectValue placeholder={t("श्रेणी के अनुसार फ़िल्टर करें")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">{t("सभी श्रेणियां")}</SelectItem>
+                  <SelectItem value="all">{t("सभी श्रेणियां")}</SelectItem>
                   <SelectItem value="pothole">{t("गड्ढा")}</SelectItem>
                   <SelectItem value="waterlogging">{t("जल भराव")}</SelectItem>
                   <SelectItem value="garbage">{t("कचरा")}</SelectItem>
