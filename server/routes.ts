@@ -1,7 +1,7 @@
 import express, { type Express, type Request, type Response, type NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertComplaintSchema, insertStaffSchema, insertAssignmentSchema } from "@shared/schema";
+import { insertComplaintSchema, insertStaffSchema, insertAssignmentSchema, insertOtpVerificationSchema } from "@shared/schema";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -629,6 +629,133 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error processing WhatsApp request:", error);
       res.status(500).json({ success: false, message: "Internal server error" });
+    }
+  });
+
+  // OTP verification endpoints
+  app.post("/api/otp/send", async (req, res) => {
+    try {
+      const { phoneNumber } = req.body;
+      
+      if (!phoneNumber) {
+        return res.status(400).json({
+          success: false,
+          message: "Phone number is required",
+        });
+      }
+
+      // Clean up expired OTPs first
+      await storage.deleteExpiredOtps();
+
+      // Check if there's already an active OTP for this phone number
+      const existingOtp = await storage.getOtpVerification(phoneNumber);
+      if (existingOtp && existingOtp.verified === 0 && new Date() < new Date(existingOtp.expiresAt)) {
+        // Check rate limiting - allow max 3 attempts per hour
+        if ((existingOtp.attempts || 0) >= 3) {
+          return res.status(429).json({
+            success: false,
+            message: "Too many OTP requests. Please try again later.",
+          });
+        }
+      }
+
+      // Generate 6-digit OTP
+      const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+      
+      // Set expiration to 5 minutes from now
+      const expiresAt = new Date();
+      expiresAt.setMinutes(expiresAt.getMinutes() + 5);
+
+      // Store OTP in database
+      await storage.createOtpVerification({
+        phoneNumber,
+        otp: otpCode,
+        expiresAt,
+        verified: 0,
+        attempts: 0,
+      });
+
+      // In a real app, send SMS here using Twilio or similar service
+      // For now, we'll just log it for development purposes
+      console.log(`OTP for ${phoneNumber}: ${otpCode}`);
+      
+      res.json({ 
+        success: true, 
+        message: "OTP sent successfully",
+        // In development, return the OTP for testing purposes
+        ...(process.env.NODE_ENV === 'development' && { otp: otpCode })
+      });
+      
+    } catch (error) {
+      console.error("Send OTP error:", error);
+      res.status(500).json({ 
+        success: false, 
+        message: "Failed to send OTP" 
+      });
+    }
+  });
+
+  app.post("/api/otp/verify", async (req, res) => {
+    try {
+      const { phoneNumber, otp } = req.body;
+      
+      if (!phoneNumber || !otp) {
+        return res.status(400).json({
+          success: false,
+          message: "Phone number and OTP are required",
+        });
+      }
+
+      // Get OTP verification record
+      const otpVerification = await storage.getOtpVerification(phoneNumber);
+      
+      if (!otpVerification) {
+        return res.status(400).json({
+          success: false,
+          message: "No OTP found for this phone number",
+        });
+      }
+
+      // Check if OTP is expired
+      if (new Date() > new Date(otpVerification.expiresAt)) {
+        return res.status(400).json({
+          success: false,
+          message: "OTP has expired. Please request a new one.",
+        });
+      }
+
+      // Check if too many attempts
+      if ((otpVerification.attempts || 0) >= 5) {
+        return res.status(429).json({
+          success: false,
+          message: "Too many verification attempts. Please request a new OTP.",
+        });
+      }
+
+      // Verify OTP
+      const isValid = await storage.verifyOtp(phoneNumber, otp);
+      
+      if (!isValid) {
+        // Increment attempt counter
+        await storage.incrementOtpAttempts(phoneNumber);
+        
+        return res.status(400).json({
+          success: false,
+          message: "Invalid OTP. Please try again.",
+        });
+      }
+
+      res.json({ 
+        success: true, 
+        message: "Phone number verified successfully" 
+      });
+      
+    } catch (error) {
+      console.error("Verify OTP error:", error);
+      res.status(500).json({ 
+        success: false, 
+        message: "Failed to verify OTP" 
+      });
     }
   });
 

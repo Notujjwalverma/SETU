@@ -11,7 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CloudUpload, MapPin, X, Image as ImageIcon, Video } from "lucide-react";
+import { CloudUpload, MapPin, X, Image as ImageIcon, Video, Phone, Send, Shield } from "lucide-react";
 
 const formSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -20,6 +20,8 @@ const formSchema = z.object({
   address: z.string().min(1, "Address is required"),
   latitude: z.string().optional(),
   longitude: z.string().optional(),
+  reporterName: z.string().min(2, "Name must be at least 2 characters"),
+  reporterPhone: z.string().regex(/^\+?[\d\s-()]{10,15}$/, "Invalid phone number format"),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -31,6 +33,12 @@ export default function ReportIssue() {
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [complaintId, setComplaintId] = useState<string | null>(null);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
+  
+  // OTP verification states
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [showOtpInput, setShowOtpInput] = useState(false);
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -41,6 +49,67 @@ export default function ReportIssue() {
       address: "",
       latitude: "",
       longitude: "",
+      reporterName: "",
+      reporterPhone: "",
+    },
+  });
+
+  // OTP verification mutations
+  const sendOtpMutation = useMutation({
+    mutationFn: async (phoneNumber: string) => {
+      const response = await apiRequest("POST", "/api/otp/send", {
+        phoneNumber,
+      });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      setOtpSent(true);
+      setShowOtpInput(true);
+      toast({
+        title: t("OTP भेजा गया"),
+        description: t("आपके फोन नंबर पर OTP भेजा गया है"),
+      });
+      // In development, show the OTP for testing
+      if (data.otp) {
+        console.log("Development OTP:", data.otp);
+        toast({
+          title: "Development Mode",
+          description: `OTP: ${data.otp}`,
+          variant: "default",
+        });
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: t("त्रुटि"),
+        description: error.message || t("OTP भेजने में विफल"),
+        variant: "destructive",
+      });
+    },
+  });
+
+  const verifyOtpMutation = useMutation({
+    mutationFn: async ({ phoneNumber, otp }: { phoneNumber: string; otp: string }) => {
+      const response = await apiRequest("POST", "/api/otp/verify", {
+        phoneNumber,
+        otp,
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      setOtpVerified(true);
+      setShowOtpInput(false);
+      toast({
+        title: t("सत्यापित"),
+        description: t("फोन नंबर सत्यापित हो गया है"),
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: t("त्रुटि"),
+        description: error.message || t("OTP सत्यापन विफल"),
+        variant: "destructive",
+      });
     },
   });
 
@@ -89,11 +158,38 @@ export default function ReportIssue() {
     },
   });
 
-  const onSubmit = (data: FormData) => {
-    if (!imageFile) {
+  // Handle OTP operations
+  const handleSendOtp = () => {
+    const phoneNumber = form.getValues("reporterPhone");
+    if (!phoneNumber) {
       toast({
-        title: "Error",
-        description: t("कृपया सभी आवश्यक फ़ील्ड भरें"),
+        title: t("त्रुटि"),
+        description: t("कृपया पहले फोन नंबर दर्ज करें"),
+        variant: "destructive",
+      });
+      return;
+    }
+    sendOtpMutation.mutate(phoneNumber);
+  };
+
+  const handleVerifyOtp = () => {
+    const phoneNumber = form.getValues("reporterPhone");
+    if (!otpCode || !phoneNumber) {
+      toast({
+        title: t("त्रुटि"),
+        description: t("कृपया OTP दर्ज करें"),
+        variant: "destructive",
+      });
+      return;
+    }
+    verifyOtpMutation.mutate({ phoneNumber, otp: otpCode });
+  };
+
+  const onSubmit = (data: FormData) => {
+    if (!otpVerified) {
+      toast({
+        title: t("त्रुटि"),
+        description: t("कृपया पहले फोन नंबर सत्यापित करें"),
         variant: "destructive",
       });
       return;
@@ -229,6 +325,140 @@ export default function ReportIssue() {
               </FormItem>
             )}
           />
+
+          {/* Reporter Details Section */}
+          <div className="bg-blue-50 dark:bg-blue-950/30 rounded-lg p-6 border border-blue-200 dark:border-blue-800">
+            <div className="flex items-center gap-2 mb-6">
+              <Shield className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+              <h3 className="text-lg font-semibold text-blue-900 dark:text-blue-100" data-testid="text-reporter-section">
+                {t("रिपोर्टर विवरण")}
+              </h3>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Reporter Name */}
+              <FormField
+                control={form.control}
+                name="reporterName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel data-testid="label-reporter-name">{t("आपका नाम *")}</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder={t("पूरा नाम दर्ज करें")} 
+                        {...field} 
+                        data-testid="input-reporter-name"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Reporter Phone */}
+              <FormField
+                control={form.control}
+                name="reporterPhone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel data-testid="label-reporter-phone">{t("फोन नंबर *")}</FormLabel>
+                    <div className="flex gap-2">
+                      <FormControl>
+                        <Input 
+                          placeholder={t("+91 9876543210")} 
+                          {...field} 
+                          data-testid="input-reporter-phone"
+                        />
+                      </FormControl>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleSendOtp}
+                        disabled={sendOtpMutation.isPending || !field.value || otpVerified}
+                        data-testid="button-send-otp"
+                      >
+                        {sendOtpMutation.isPending ? (
+                          <div className="flex items-center gap-2">
+                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                            {t("भेजा जा रहा...")}
+                          </div>
+                        ) : otpVerified ? (
+                          <div className="flex items-center gap-2 text-green-600">
+                            <Shield className="h-4 w-4" />
+                            {t("सत्यापित")}
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <Send className="h-4 w-4" />
+                            {t("OTP भेजें")}
+                          </div>
+                        )}
+                      </Button>
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* OTP Verification */}
+            {showOtpInput && !otpVerified && (
+              <div className="mt-6 p-4 bg-yellow-50 dark:bg-yellow-950/30 rounded-lg border border-yellow-200 dark:border-yellow-800">
+                <div className="flex items-center gap-2 mb-3">
+                  <Phone className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+                  <span className="text-sm font-medium text-yellow-800 dark:text-yellow-200" data-testid="text-otp-instruction">
+                    {t("आपके फोन पर भेजा गया 6-अंकीय OTP दर्ज करें")}
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <Input
+                    type="text"
+                    placeholder="123456"
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value)}
+                    maxLength={6}
+                    className="max-w-32"
+                    data-testid="input-otp"
+                  />
+                  <Button
+                    type="button"
+                    onClick={handleVerifyOtp}
+                    disabled={verifyOtpMutation.isPending || !otpCode}
+                    data-testid="button-verify-otp"
+                  >
+                    {verifyOtpMutation.isPending ? (
+                      <div className="flex items-center gap-2">
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                        {t("सत्यापित कर रहे...")}
+                      </div>
+                    ) : (
+                      t("सत्यापित करें")
+                    )}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={handleSendOtp}
+                    disabled={sendOtpMutation.isPending}
+                    data-testid="button-resend-otp"
+                  >
+                    {t("दोबारा भेजें")}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {otpVerified && (
+              <div className="mt-4 p-3 bg-green-50 dark:bg-green-950/30 rounded-lg border border-green-200 dark:border-green-800">
+                <div className="flex items-center gap-2 text-green-700 dark:text-green-300">
+                  <Shield className="h-4 w-4" />
+                  <span className="text-sm font-medium" data-testid="text-phone-verified">
+                    {t("फोन नंबर सफलतापूर्वक सत्यापित हो गया है")}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Description Field */}
           <FormField

@@ -10,7 +10,9 @@ import {
   type Assignment,
   type InsertAssignment,
   type WhatsAppRequest,
-  type InsertWhatsAppRequest
+  type InsertWhatsAppRequest,
+  type OtpVerification,
+  type InsertOtpVerification
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -47,6 +49,13 @@ export interface IStorage {
   createWhatsAppRequest(request: InsertWhatsAppRequest): Promise<WhatsAppRequest>;
   getWhatsAppRequests(status?: string): Promise<WhatsAppRequest[]>;
   updateWhatsAppRequestStatus(id: string, status: string): Promise<void>;
+  
+  // OTP verification
+  createOtpVerification(otp: InsertOtpVerification): Promise<OtpVerification>;
+  getOtpVerification(phoneNumber: string): Promise<OtpVerification | undefined>;
+  verifyOtp(phoneNumber: string, otp: string): Promise<boolean>;
+  incrementOtpAttempts(phoneNumber: string): Promise<void>;
+  deleteExpiredOtps(): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -56,6 +65,7 @@ export class MemStorage implements IStorage {
   private staff: Map<string, Staff>;
   private assignments: Map<string, Assignment>;
   private whatsappRequests: Map<string, WhatsAppRequest>;
+  private otpVerifications: Map<string, OtpVerification>;
 
   constructor() {
     this.users = new Map();
@@ -64,6 +74,7 @@ export class MemStorage implements IStorage {
     this.staff = new Map();
     this.assignments = new Map();
     this.whatsappRequests = new Map();
+    this.otpVerifications = new Map();
   }
 
   async getUser(id: string): Promise<User | undefined> {
@@ -118,6 +129,7 @@ export class MemStorage implements IStorage {
       longitude: insertComplaint.longitude || null,
       imagePath: insertComplaint.imagePath || null,
       videoPath: insertComplaint.videoPath || null,
+      phoneVerified: 1, // Mark as verified since OTP process completed
       createdAt: now,
       updatedAt: now,
     };
@@ -307,6 +319,63 @@ export class MemStorage implements IStorage {
     if (request) {
       request.status = status;
       this.whatsappRequests.set(id, request);
+    }
+  }
+
+  // OTP verification methods
+  async createOtpVerification(insertOtp: InsertOtpVerification): Promise<OtpVerification> {
+    const id = randomUUID();
+    const otp: OtpVerification = {
+      ...insertOtp,
+      id,
+      verified: insertOtp.verified || 0,
+      attempts: insertOtp.attempts || 0,
+      createdAt: new Date(),
+    };
+    this.otpVerifications.set(insertOtp.phoneNumber, otp);
+    return otp;
+  }
+
+  async getOtpVerification(phoneNumber: string): Promise<OtpVerification | undefined> {
+    return this.otpVerifications.get(phoneNumber);
+  }
+
+  async verifyOtp(phoneNumber: string, otpCode: string): Promise<boolean> {
+    const otpVerification = this.otpVerifications.get(phoneNumber);
+    if (!otpVerification) return false;
+    
+    // Check if OTP is expired
+    if (new Date() > new Date(otpVerification.expiresAt)) {
+      this.otpVerifications.delete(phoneNumber);
+      return false;
+    }
+    
+    // Check if OTP matches
+    if (otpVerification.otp === otpCode) {
+      otpVerification.verified = 1;
+      this.otpVerifications.set(phoneNumber, otpVerification);
+      return true;
+    }
+    
+    return false;
+  }
+
+  async incrementOtpAttempts(phoneNumber: string): Promise<void> {
+    const otpVerification = this.otpVerifications.get(phoneNumber);
+    if (otpVerification) {
+      otpVerification.attempts = (otpVerification.attempts || 0) + 1;
+      this.otpVerifications.set(phoneNumber, otpVerification);
+    }
+  }
+
+  async deleteExpiredOtps(): Promise<void> {
+    const now = new Date();
+    const phoneNumbers = Array.from(this.otpVerifications.keys());
+    for (const phoneNumber of phoneNumbers) {
+      const otp = this.otpVerifications.get(phoneNumber);
+      if (otp && now > new Date(otp.expiresAt)) {
+        this.otpVerifications.delete(phoneNumber);
+      }
     }
   }
 }

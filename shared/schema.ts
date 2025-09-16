@@ -15,6 +15,10 @@ export const complaints = pgTable("complaints", {
   imagePath: text("image_path"),
   videoPath: text("video_path"),
   status: varchar("status").notNull().default("Reported"),
+  // Reporter details
+  reporterName: text("reporter_name").notNull(),
+  reporterPhone: text("reporter_phone").notNull(),
+  phoneVerified: integer("phone_verified").default(0), // 0 = not verified, 1 = verified
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -30,6 +34,7 @@ export const complaintStatusHistory = pgTable("complaint_status_history", {
 export const insertComplaintSchema = createInsertSchema(complaints).omit({
   id: true,
   complaintId: true,
+  phoneVerified: true,
   createdAt: true,
   updatedAt: true,
 }).extend({
@@ -37,6 +42,8 @@ export const insertComplaintSchema = createInsertSchema(complaints).omit({
   longitude: z.string().optional(),
   imagePath: z.string().optional(),
   videoPath: z.string().optional(),
+  reporterName: z.string().min(2, "Name must be at least 2 characters"),
+  reporterPhone: z.string().regex(/^\+?[\d\s-()]{10,15}$/, "Invalid phone number format"),
 });
 
 export const insertStatusHistorySchema = createInsertSchema(complaintStatusHistory).omit({
@@ -129,3 +136,22 @@ export const insertWhatsAppRequestSchema = createInsertSchema(whatsappRequests).
 
 export type InsertWhatsAppRequest = z.infer<typeof insertWhatsAppRequestSchema>;
 export type WhatsAppRequest = typeof whatsappRequests.$inferSelect;
+
+// OTP Verification table
+export const otpVerifications = pgTable("otp_verifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  phoneNumber: text("phone_number").notNull(),
+  otp: text("otp").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  verified: integer("verified").default(0), // 0 = not verified, 1 = verified
+  attempts: integer("attempts").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertOtpVerificationSchema = createInsertSchema(otpVerifications).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertOtpVerification = z.infer<typeof insertOtpVerificationSchema>;
+export type OtpVerification = typeof otpVerifications.$inferSelect;
