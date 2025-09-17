@@ -112,6 +112,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           address: req.body.address,
           latitude: req.body.latitude || undefined,
           longitude: req.body.longitude || undefined,
+          reporterName: req.body.reporterName,
+          reporterPhone: req.body.reporterPhone,
           imagePath: files?.image?.[0]?.filename,
           videoPath: files?.video?.[0]?.filename,
         };

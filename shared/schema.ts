@@ -9,6 +9,7 @@ export const complaints = pgTable("complaints", {
   title: text("title").notNull(),
   description: text("description").notNull(),
   category: varchar("category").notNull(),
+  city: varchar("city").notNull(),
   address: text("address").notNull(),
   latitude: text("latitude"),
   longitude: text("longitude"),
@@ -19,6 +20,7 @@ export const complaints = pgTable("complaints", {
   reporterName: text("reporter_name").notNull(),
   reporterPhone: text("reporter_phone").notNull(),
   phoneVerified: integer("phone_verified").default(0), // 0 = not verified, 1 = verified
+  smsUpdates: integer("sms_updates").default(0), // 0 = not consented, 1 = consented
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

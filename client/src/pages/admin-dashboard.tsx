@@ -21,7 +21,8 @@ import {
   MapPin,
   Calendar,
   Hash,
-  Users
+  Users,
+  Home
 } from "lucide-react";
 import { format } from "date-fns";
 import { useLocation } from "wouter";
@@ -158,6 +159,16 @@ export default function AdminDashboard() {
               </div>
             </div>
             <div className="flex items-center space-x-3">
+              <Button
+                onClick={() => setLocation("/")}
+                variant="outline"
+                className="flex items-center space-x-2"
+                data-testid="button-main-website"
+              >
+                <Home className="h-4 w-4" />
+                <span>{t("मुख्य वेबसाइट पर जाएं")}</span>
+              </Button>
+              
               <Button
                 onClick={() => setLocation("/admin/staff")}
                 variant="outline"

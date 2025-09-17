@@ -11,17 +11,20 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { CloudUpload, MapPin, X, Image as ImageIcon, Video, Phone, Send, Shield } from "lucide-react";
 
 const formSchema = z.object({
   title: z.string().min(1, "Title is required"),
   category: z.string().min(1, "Category is required"),
+  city: z.string().min(1, "City is required"),
   description: z.string().min(10, "Description must be at least 10 characters"),
   address: z.string().min(1, "Address is required"),
   latitude: z.string().optional(),
   longitude: z.string().optional(),
   reporterName: z.string().min(2, "Name must be at least 2 characters"),
   reporterPhone: z.string().regex(/^\+?[\d\s-()]{10,15}$/, "Invalid phone number format"),
+  smsUpdates: z.boolean().optional(),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -45,12 +48,14 @@ export default function ReportIssue() {
     defaultValues: {
       title: "",
       category: "",
+      city: "",
       description: "",
       address: "",
       latitude: "",
       longitude: "",
       reporterName: "",
       reporterPhone: "",
+      smsUpdates: false,
     },
   });
 
@@ -314,11 +319,69 @@ export default function ReportIssue() {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="pothole">{t("गड्ढा")}</SelectItem>
+                    <SelectItem value="pothole">{t("गड्ढे")}</SelectItem>
                     <SelectItem value="waterlogging">{t("जल भराव")}</SelectItem>
-                    <SelectItem value="garbage">{t("कचरा/अपशिष्ट")}</SelectItem>
-                    <SelectItem value="lighting">{t("स्ट्रीट लाइटिंग")}</SelectItem>
+                    <SelectItem value="garbage">{t("कचरा/अपशिष्ट प्रबंधन")}</SelectItem>
+                    <SelectItem value="streetlight">{t("स्ट्रीट लाइटिंग")}</SelectItem>
+                    <SelectItem value="drainage">{t("नाली/सीवर की समस्या")}</SelectItem>
+                    <SelectItem value="water_supply">{t("पानी की आपूर्ति")}</SelectItem>
+                    <SelectItem value="electricity">{t("बिजली की समस्या")}</SelectItem>
+                    <SelectItem value="road_damage">{t("सड़क की क्षति")}</SelectItem>
+                    <SelectItem value="traffic_signal">{t("ट्रैफिक सिग्नल/साइन")}</SelectItem>
+                    <SelectItem value="public_transport">{t("सार्वजनिक परिवहन")}</SelectItem>
+                    <SelectItem value="park_maintenance">{t("पार्क/उद्यान रखरखाव")}</SelectItem>
+                    <SelectItem value="construction_issue">{t("निर्माण संबंधी समस्या")}</SelectItem>
+                    <SelectItem value="noise_pollution">{t("ध्वनि प्रदूषण")}</SelectItem>
+                    <SelectItem value="air_pollution">{t("वायु प्रदूषण")}</SelectItem>
+                    <SelectItem value="illegal_parking">{t("अवैध पार्किंग")}</SelectItem>
+                    <SelectItem value="stray_animals">{t("आवारा पशु")}</SelectItem>
                     <SelectItem value="other">{t("अन्य")}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* City Selection Field */}
+          <FormField
+            control={form.control}
+            name="city"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel data-testid="label-city">{t("शहर *")}</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger data-testid="select-city">
+                      <SelectValue placeholder={t("शहर चुनें")} />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent className="max-h-60">
+                    <SelectItem value="ranchi">{t("राँची")}</SelectItem>
+                    <SelectItem value="jamshedpur">{t("जमशेदपुर")}</SelectItem>
+                    <SelectItem value="dhanbad">{t("धनबाद")}</SelectItem>
+                    <SelectItem value="bokaro">{t("बोकारो")}</SelectItem>
+                    <SelectItem value="deoghar">{t("देवघर")}</SelectItem>
+                    <SelectItem value="phusro">{t("फुसरो")}</SelectItem>
+                    <SelectItem value="hazaribagh">{t("हजारीबाग")}</SelectItem>
+                    <SelectItem value="giridih">{t("गिरिडीह")}</SelectItem>
+                    <SelectItem value="ramgarh">{t("रामगढ़")}</SelectItem>
+                    <SelectItem value="medininagar">{t("मेदिनीनगर")}</SelectItem>
+                    <SelectItem value="chatra">{t("छतरा")}</SelectItem>
+                    <SelectItem value="gumla">{t("गुमला")}</SelectItem>
+                    <SelectItem value="dumka">{t("दुमका")}</SelectItem>
+                    <SelectItem value="chaibasa">{t("चाइबासा")}</SelectItem>
+                    <SelectItem value="pakur">{t("पाकुड़")}</SelectItem>
+                    <SelectItem value="lohardaga">{t("लोहरदगा")}</SelectItem>
+                    <SelectItem value="simdega">{t("सिमडेगा")}</SelectItem>
+                    <SelectItem value="jamtara">{t("जामतारा")}</SelectItem>
+                    <SelectItem value="sahibganj">{t("साहिबगंज")}</SelectItem>
+                    <SelectItem value="godda">{t("गोड्डा")}</SelectItem>
+                    <SelectItem value="koderma">{t("कोडरमा")}</SelectItem>
+                    <SelectItem value="latehar">{t("लातेहार")}</SelectItem>
+                    <SelectItem value="garhwa">{t("गढ़वा")}</SelectItem>
+                    <SelectItem value="saraikela">{t("सराइकेला")}</SelectItem>
+                    <SelectItem value="khunti">{t("खूंटी")}</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -631,6 +694,34 @@ export default function ReportIssue() {
               </div>
             )}
           </div>
+
+          {/* SMS Updates Consent */}
+          <FormField
+            control={form.control}
+            name="smsUpdates"
+            render={({ field }) => (
+              <FormItem className="bg-green-50 dark:bg-green-950/30 rounded-lg p-4 border border-green-200 dark:border-green-800">
+                <div className="flex items-center space-x-2">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      data-testid="checkbox-sms-updates"
+                    />
+                  </FormControl>
+                  <div className="grid gap-1.5 leading-none">
+                    <FormLabel className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                      {t("उपदात प्राप्त करने की अनुमति")}
+                    </FormLabel>
+                    <p className="text-xs text-muted-foreground">
+                      {t("मैं इस वेबसाइट को अपने फ़ोन नंबर पर जमा की गई शिकायत के बारे में SMS अपडेट भेजने की अनुमति देता हूँ")}
+                    </p>
+                  </div>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
           {/* Generated Complaint ID Display */}
           {complaintId && (

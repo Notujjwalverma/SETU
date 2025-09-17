@@ -1,0 +1,1036 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>झारखंड सिविक रिपोर्टिंग पोर्टल | Jharkhand Civic Reporting Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                borderRadius: {
+                    lg: "var(--radius)",
+                    md: "calc(var(--radius) - 2px)",
+                    sm: "calc(var(--radius) - 4px)",
+                },
+                colors: {
+                    background: "var(--background)",
+                    foreground: "var(--foreground)",
+                    card: {
+                        DEFAULT: "var(--card)",
+                        foreground: "var(--card-foreground)",
+                    },
+                    popover: {
+                        DEFAULT: "var(--popover)",
+                        foreground: "var(--popover-foreground)",
+                    },
+                    primary: {
+                        DEFAULT: "var(--primary)",
+                        foreground: "var(--primary-foreground)",
+                    },
+                    secondary: {
+                        DEFAULT: "var(--secondary)",
+                        foreground: "var(--secondary-foreground)",
+                    },
+                    muted: {
+                        DEFAULT: "var(--muted)",
+                        foreground: "var(--muted-foreground)",
+                    },
+                    accent: {
+                        DEFAULT: "var(--accent)",
+                        foreground: "var(--accent-foreground)",
+                    },
+                    destructive: {
+                        DEFAULT: "var(--destructive)",
+                        foreground: "var(--destructive-foreground)",
+                    },
+                    border: "var(--border)",
+                    input: "var(--input)",
+                    ring: "var(--ring)",
+                },
+                fontFamily: {
+                    sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
+                }
+            },
+        }
+    };
+    </script>
+    <style>
+        :root {
+            --background: hsl(0 0% 100%);
+            --foreground: hsl(222 15% 15%);
+            --card: hsl(0 0% 100%);
+            --card-foreground: hsl(222 15% 15%);
+            --popover: hsl(0 0% 100%);
+            --popover-foreground: hsl(222 15% 15%);
+            --primary: hsl(217 91% 40%);
+            --primary-foreground: hsl(0 0% 98%);
+            --secondary: hsl(160 84% 39%);
+            --secondary-foreground: hsl(0 0% 98%);
+            --muted: hsl(210 40% 96%);
+            --muted-foreground: hsl(215 13% 65%);
+            --accent: hsl(26 90% 48%);
+            --accent-foreground: hsl(0 0% 98%);
+            --destructive: hsl(0 84% 60%);
+            --destructive-foreground: hsl(0 0% 98%);
+            --border: hsl(214 32% 91%);
+            --input: hsl(214 32% 91%);
+            --ring: hsl(217 91% 40%);
+            --radius: 0.5rem;
+        }
+        .dark {
+            --background: hsl(222 25% 7%);
+            --foreground: hsl(210 40% 98%);
+            --card: hsl(222 20% 10%);
+            --card-foreground: hsl(210 40% 98%);
+            --popover: hsl(222 20% 10%);
+            --popover-foreground: hsl(210 40% 98%);
+            --primary: hsl(217 91% 40%);
+            --primary-foreground: hsl(0 0% 98%);
+            --secondary: hsl(160 84% 39%);
+            --secondary-foreground: hsl(0 0% 98%);
+            --muted: hsl(222 20% 15%);
+            --muted-foreground: hsl(215 13% 65%);
+            --accent: hsl(26 90% 48%);
+            --accent-foreground: hsl(0 0% 98%);
+            --destructive: hsl(0 84% 60%);
+            --destructive-foreground: hsl(0 0% 98%);
+            --border: hsl(222 20% 15%);
+            --input: hsl(222 20% 15%);
+            --ring: hsl(217 91% 40%);
+        }
+
+        .page-section {
+            display: none;
+        }
+        .page-section.active {
+            display: block;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+        .toast.show {
+            transform: translateX(0);
+        }
+        .toast.success {
+            background-color: hsl(160 84% 39%);
+            color: white;
+        }
+        .toast.error {
+            background-color: hsl(0 84% 60%);
+            color: white;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        .status-reported { background-color: hsl(26 90% 48%); }
+        .status-verified { background-color: hsl(217 91% 40%); }
+        .status-assigned { background-color: hsl(160 84% 39%); }
+        .status-resolved { background-color: hsl(142 76% 36%); }
+
+        .file-drop-zone {
+            border: 2px dashed hsl(214 32% 91%);
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .file-drop-zone:hover {
+            border-color: hsl(217 91% 40%);
+            background-color: hsl(210 40% 98%);
+        }
+        .file-drop-zone.dragover {
+            border-color: hsl(217 91% 40%);
+            background-color: hsl(217 91% 95%);
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-background text-foreground font-sans">
+    <!-- @COMPONENT: Header [Navigation and language toggle] -->
+    <header class="bg-card border-b border-border sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-4">
+                    <!-- Government Logo and Branding -->
+                    <div class="flex items-center space-x-3">
+                        <div class="w-12 h-12 bg-primary rounded-lg flex items-center justify-center">
+                            <i class="fas fa-landmark text-primary-foreground text-xl"></i>
+                        </div>
+                        <div class="flex flex-col">
+                            <h1 class="font-bold text-lg text-foreground" data-en="Jharkhand Civic Portal" data-hi="झारखंड सिविक पोर्टल">झारखंड सिविक पोर्टल</h1>
+                            <p class="text-sm text-muted-foreground" data-en="Government of Jharkhand" data-hi="झारखंड सरकार">झारखंड सरकार</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation -->
+                <nav class="hidden md:flex items-center space-x-8">
+                    <button onclick="showPage('home')" class="nav-link text-foreground hover:text-primary font-medium transition-colors" data-en="Home" data-hi="होम">होम</button>
+                    <button onclick="showPage('report')" class="nav-link text-foreground hover:text-primary font-medium transition-colors" data-en="Report Issue" data-hi="शिकायत दर्ज करें">शिकायत दर्ज करें</button>
+                    <button onclick="showPage('track')" class="nav-link text-foreground hover:text-primary font-medium transition-colors" data-en="Track Complaint" data-hi="शिकायत ट्रैक करें">शिकायत ट्रैक करें</button>
+                    <button onclick="showPage('about')" class="nav-link text-foreground hover:text-primary font-medium transition-colors" data-en="About" data-hi="के बारे में">के बारे में</button>
+                </nav>
+
+                <!-- Language Toggle and Mobile Menu -->
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2 bg-muted rounded-lg p-1">
+                        <button onclick="toggleLanguage('hi')" id="lang-hi" class="px-3 py-1 rounded bg-primary text-primary-foreground text-sm font-medium transition-colors">हिं</button>
+                        <button onclick="toggleLanguage('en')" id="lang-en" class="px-3 py-1 rounded text-muted-foreground text-sm font-medium transition-colors">EN</button>
+                    </div>
+                    
+                    <!-- Mobile Menu Button -->
+                    <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg hover:bg-muted">
+                        <i class="fas fa-bars text-foreground"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation -->
+        <div id="mobile-menu" class="md:hidden hidden border-t border-border bg-card">
+            <div class="px-4 py-2 space-y-2">
+                <button onclick="showPage('home')" class="block w-full text-left px-3 py-2 rounded-lg hover:bg-muted text-foreground font-medium" data-en="Home" data-hi="होम">होम</button>
+                <button onclick="showPage('report')" class="block w-full text-left px-3 py-2 rounded-lg hover:bg-muted text-foreground font-medium" data-en="Report Issue" data-hi="शिकायत दर्ज करें">शिकायत दर्ज करें</button>
+                <button onclick="showPage('track')" class="block w-full text-left px-3 py-2 rounded-lg hover:bg-muted text-foreground font-medium" data-en="Track Complaint" data-hi="शिकायत ट्रैक करें">शिकायत ट्रैक करें</button>
+                <button onclick="showPage('about')" class="block w-full text-left px-3 py-2 rounded-lg hover:bg-muted text-foreground font-medium" data-en="About" data-hi="के बारे में">के बारे में</button>
+            </div>
+        </div>
+    </header>
+    <!-- @END_COMPONENT: Header -->
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <main class="min-h-screen">
+        <!-- @COMPONENT: LandingPage [Welcome message and portal introduction] -->
+        <section id="home-page" class="page-section active">
+            <!-- Hero Section -->
+            <div class="relative bg-gradient-to-br from-primary to-secondary text-primary-foreground py-20">
+                <!-- Background pattern overlay -->
+                <div class="absolute inset-0 bg-black bg-opacity-10"></div>
+                <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                    <h1 class="text-4xl md:text-6xl font-bold mb-6" data-en="Building Better Jharkhand Together" data-hi="मिलकर बनाएं बेहतर झारखंड">मिलकर बनाएं बेहतर झारखंड</h1>
+                    <p class="text-xl md:text-2xl mb-8 opacity-90" data-en="Report civic issues and help improve your community's infrastructure" data-hi="सिविक समस्याओं की रिपोर्ट करें और अपने समुदाय के बुनियादी ढांचे में सुधार में मदद करें">सिविक समस्याओं की रिपोर्ट करें और अपने समुदाय के बुनियादी ढांचे में सुधार में मदद करें</p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                        <button onclick="showPage('report')" class="bg-accent hover:bg-accent/90 text-accent-foreground px-8 py-4 rounded-lg text-lg font-semibold transition-colors" data-en="Report an Issue" data-hi="शिकायत दर्ज करें">शिकायत दर्ज करें</button>
+                        <button onclick="showPage('track')" class="bg-card text-primary border-2 border-card hover:bg-card/90 px-8 py-4 rounded-lg text-lg font-semibold transition-colors" data-en="Track Complaint" data-hi="शिकायत ट्रैक करें">शिकायत ट्रैक करें</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Section -->
+            <div class="py-16 bg-muted">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+                        <div class="bg-card p-8 rounded-xl shadow-sm">
+                            <div class="text-4xl font-bold text-primary mb-2">2,847</div>
+                            <div class="text-muted-foreground" data-en="Issues Reported" data-hi="रिपोर्ट की गई समस्याएं">रिपोर्ट की गई समस्याएं</div>
+                        </div>
+                        <div class="bg-card p-8 rounded-xl shadow-sm">
+                            <div class="text-4xl font-bold text-secondary mb-2">1,923</div>
+                            <div class="text-muted-foreground" data-en="Issues Resolved" data-hi="सुलझाई गई समस्याएं">सुलझाई गई समस्याएं</div>
+                        </div>
+                        <div class="bg-card p-8 rounded-xl shadow-sm">
+                            <div class="text-4xl font-bold text-accent mb-2">67%</div>
+                            <div class="text-muted-foreground" data-en="Resolution Rate" data-hi="समाधान दर">समाधान दर</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- How It Works -->
+            <div class="py-16">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <h2 class="text-3xl font-bold text-center mb-12" data-en="How It Works" data-hi="यह कैसे काम करता है">यह कैसे काम करता है</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-primary rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-camera text-primary-foreground text-2xl"></i>
+                            </div>
+                            <h3 class="text-xl font-semibold mb-2" data-en="1. Report Issue" data-hi="1. समस्या रिपोर्ट करें">1. समस्या रिपोर्ट करें</h3>
+                            <p class="text-muted-foreground" data-en="Take a photo and describe the civic issue in your area" data-hi="अपने क्षेत्र की सिविक समस्या की फोटो लें और विवरण दें">अपने क्षेत्र की सिविक समस्या की फोटो लें और विवरण दें</p>
+                        </div>
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-eye text-secondary-foreground text-2xl"></i>
+                            </div>
+                            <h3 class="text-xl font-semibold mb-2" data-en="2. Get Verified" data-hi="2. सत्यापन प्राप्त करें">2. सत्यापन प्राप्त करें</h3>
+                            <p class="text-muted-foreground" data-en="Our team verifies and assigns your complaint to relevant authorities" data-hi="हमारी टीम आपकी शिकायत का सत्यापन करती है और संबंधित अधिकारियों को सौंपती है">हमारी टीम आपकी शिकायत का सत्यापन करती है और संबंधित अधिकारियों को सौंपती है</p>
+                        </div>
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-accent rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-check text-accent-foreground text-2xl"></i>
+                            </div>
+                            <h3 class="text-xl font-semibold mb-2" data-en="3. Track Progress" data-hi="3. प्रगति ट्रैक करें">3. प्रगति ट्रैक करें</h3>
+                            <p class="text-muted-foreground" data-en="Monitor the status and get updates on resolution progress" data-hi="स्थिति की निगरानी करें और समाधान की प्रगति पर अपडेट प्राप्त करें">स्थिति की निगरानी करें और समाधान की प्रगति पर अपडेट प्राप्त करें</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Common Issues -->
+            <div class="py-16 bg-muted">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <h2 class="text-3xl font-bold text-center mb-12" data-en="Common Issues You Can Report" data-hi="आप जिन सामान्य समस्याओं की रिपोर्ट कर सकते हैं">आप जिन सामान्य समस्याओं की रिपोर्ट कर सकते हैं</h2>
+                    <div class="grid grid-cols-2 md:grid-cols-5 gap-6">
+                        <div class="bg-card p-6 rounded-xl text-center hover:shadow-lg transition-shadow">
+                            <i class="fas fa-road text-primary text-3xl mb-3"></i>
+                            <h3 class="font-semibold" data-en="Potholes" data-hi="गड्ढे">गड्ढे</h3>
+                        </div>
+                        <div class="bg-card p-6 rounded-xl text-center hover:shadow-lg transition-shadow">
+                            <i class="fas fa-tint text-primary text-3xl mb-3"></i>
+                            <h3 class="font-semibold" data-en="Water Logging" data-hi="जल भराव">जल भराव</h3>
+                        </div>
+                        <div class="bg-card p-6 rounded-xl text-center hover:shadow-lg transition-shadow">
+                            <i class="fas fa-lightbulb text-primary text-3xl mb-3"></i>
+                            <h3 class="font-semibold" data-en="Street Lights" data-hi="स्ट्रीट लाइट">स्ट्रीट लाइट</h3>
+                        </div>
+                        <div class="bg-card p-6 rounded-xl text-center hover:shadow-lg transition-shadow">
+                            <i class="fas fa-trash text-primary text-3xl mb-3"></i>
+                            <h3 class="font-semibold" data-en="Garbage" data-hi="कचरा">कचरा</h3>
+                        </div>
+                        <div class="bg-card p-6 rounded-xl text-center hover:shadow-lg transition-shadow">
+                            <i class="fas fa-ellipsis-h text-primary text-3xl mb-3"></i>
+                            <h3 class="font-semibold" data-en="Other" data-hi="अन्य">अन्य</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- @END_COMPONENT: LandingPage -->
+
+        <!-- @COMPONENT: ReportIssuePage [Complaint submission form] -->
+        <section id="report-page" class="page-section">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <div class="text-center mb-12">
+                    <h1 class="text-4xl font-bold text-foreground mb-4" data-en="Report a Civic Issue" data-hi="सिविक समस्या की रिपोर्ट करें">सिविक समस्या की रिपोर्ट करें</h1>
+                    <p class="text-xl text-muted-foreground" data-en="Help us improve Jharkhand's infrastructure by reporting issues in your area" data-hi="अपने क्षेत्र की समस्याओं की रिपोर्ट करके झारखंड के बुनियादी ढांचे को बेहतर बनाने में हमारी मदद करें">अपने क्षेत्र की समस्याओं की रिपोर्ट करके झारखंड के बुनियादी ढांचे को बेहतर बनाने में हमारी मदद करें</p>
+                </div>
+
+                <form id="complaint-form" class="bg-card rounded-xl shadow-lg p-8 space-y-8">
+                    <!-- Title Field -->
+                    <div>
+                        <label for="title" class="block text-sm font-semibold text-foreground mb-2" data-en="Issue Title *" data-hi="समस्या शीर्षक *">समस्या शीर्षक *</label>
+                        <input type="text" id="title" name="title" required 
+                               class="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-ring focus:border-transparent bg-background text-foreground placeholder-muted-foreground"
+                               data-en-placeholder="Brief description of the issue" data-hi-placeholder="समस्या का संक्षिप्त विवरण"
+                               placeholder="समस्या का संक्षिप्त विवरण">
+                        <div class="error-message text-destructive text-sm mt-1 hidden"></div>
+                    </div>
+
+                    <!-- Category Field -->
+                    <div>
+                        <label for="category" class="block text-sm font-semibold text-foreground mb-2" data-en="Issue Category *" data-hi="समस्या श्रेणी *">समस्या श्रेणी *</label>
+                        <select id="category" name="category" required 
+                                class="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-ring focus:border-transparent bg-background text-foreground">
+                            <option value="" data-en="Select Category" data-hi="श्रेणी चुनें">श्रेणी चुनें</option>
+                            <option value="pothole" data-en="Pothole" data-hi="गड्ढा">गड्ढा</option>
+                            <option value="waterlogging" data-en="Water Logging" data-hi="जल भराव">जल भराव</option>
+                            <option value="garbage" data-en="Garbage/Waste" data-hi="कचरा/अपशिष्ट">कचरा/अपशिष्ट</option>
+                            <option value="lighting" data-en="Street Lighting" data-hi="स्ट्रीट लाइटिंग">स्ट्रीट लाइटिंग</option>
+                            <option value="other" data-en="Other" data-hi="अन्य">अन्य</option>
+                        </select>
+                        <div class="error-message text-destructive text-sm mt-1 hidden"></div>
+                    </div>
+
+                    <!-- Description Field -->
+                    <div>
+                        <label for="description" class="block text-sm font-semibold text-foreground mb-2" data-en="Detailed Description *" data-hi="विस्तृत विवरण *">विस्तृत विवरण *</label>
+                        <textarea id="description" name="description" rows="4" required
+                                  class="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-ring focus:border-transparent bg-background text-foreground placeholder-muted-foreground resize-vertical"
+                                  data-en-placeholder="Provide detailed information about the issue, including when you noticed it and its impact"
+                                  data-hi-placeholder="समस्या के बारे में विस्तृत जानकारी प्रदान करें, जिसमें आपने इसे कब देखा और इसका प्रभाव शामिल है"
+                                  placeholder="समस्या के बारे में विस्तृत जानकारी प्रदान करें, जिसमें आपने इसे कब देखा और इसका प्रभाव शामिल है"></textarea>
+                        <div class="error-message text-destructive text-sm mt-1 hidden"></div>
+                    </div>
+
+                    <!-- Address Field -->
+                    <div>
+                        <label for="address" class="block text-sm font-semibold text-foreground mb-2" data-en="Address/Location *" data-hi="पता/स्थान *">पता/स्थान *</label>
+                        <input type="text" id="address" name="address" required
+                               class="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-ring focus:border-transparent bg-background text-foreground placeholder-muted-foreground"
+                               data-en-placeholder="Enter complete address with landmarks" data-hi-placeholder="मुख्य स्थानों के साथ पूरा पता दर्ज करें"
+                               placeholder="मुख्य स्थानों के साथ पूरा पता दर्ज करें">
+                        <div class="error-message text-destructive text-sm mt-1 hidden"></div>
+                    </div>
+
+                    <!-- GPS Location -->
+                    <div>
+                        <label class="block text-sm font-semibold text-foreground mb-2" data-en="GPS Location" data-hi="जीपीएस स्थान">जीपीएस स्थान</label>
+                        <div class="flex gap-4">
+                            <div class="flex-1">
+                                <input type="text" id="latitude" name="latitude" readonly
+                                       class="w-full px-4 py-3 border border-input rounded-lg bg-muted text-foreground"
+                                       data-en-placeholder="Latitude" data-hi-placeholder="अक्षांश"
+                                       placeholder="अक्षांश">
+                            </div>
+                            <div class="flex-1">
+                                <input type="text" id="longitude" name="longitude" readonly
+                                       class="w-full px-4 py-3 border border-input rounded-lg bg-muted text-foreground"
+                                       data-en-placeholder="Longitude" data-hi-placeholder="रेखांश"
+                                       placeholder="रेखांश">
+                            </div>
+                            <button type="button" onclick="getCurrentLocation()" 
+                                    class="px-6 py-3 bg-secondary text-secondary-foreground rounded-lg hover:bg-secondary/90 font-medium transition-colors">
+                                <i class="fas fa-map-marker-alt mr-2"></i>
+                                <span data-en="Detect" data-hi="पता लगाएं">पता लगाएं</span>
+                            </button>
+                        </div>
+                        <p class="text-sm text-muted-foreground mt-2" data-en="Click 'Detect' to automatically get your current location" data-hi="अपना वर्तमान स्थान स्वचालित रूप से प्राप्त करने के लिए 'पता लगाएं' पर क्लिक करें">अपना वर्तमान स्थान स्वचालित रूप से प्राप्त करने के लिए 'पता लगाएं' पर क्लिक करें</p>
+                    </div>
+
+                    <!-- Image Upload -->
+                    <div>
+                        <label class="block text-sm font-semibold text-foreground mb-2" data-en="Upload Image *" data-hi="छवि अपलोड करें *">छवि अपलोड करें *</label>
+                        <div class="file-drop-zone" onclick="document.getElementById('image-upload').click()">
+                            <i class="fas fa-cloud-upload-alt text-4xl text-muted-foreground mb-4"></i>
+                            <p class="text-lg font-medium text-foreground mb-2" data-en="Click to upload or drag and drop" data-hi="अपलोड करने के लिए क्लिक करें या ड्रैग और ड्रॉप करें">अपलोड करने के लिए क्लिक करें या ड्रैग और ड्रॉप करें</p>
+                            <p class="text-sm text-muted-foreground" data-en="JPG, JPEG, PNG up to 5MB" data-hi="JPG, JPEG, PNG 5MB तक">JPG, JPEG, PNG 5MB तक</p>
+                        </div>
+                        <input type="file" id="image-upload" name="image" accept=".jpg,.jpeg,.png" class="hidden" onchange="handleImageUpload(this)">
+                        <div id="image-preview" class="mt-4 hidden">
+                            <div class="flex items-center justify-between bg-muted p-3 rounded-lg">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fas fa-image text-primary"></i>
+                                    <span id="image-name" class="text-sm font-medium"></span>
+                                </div>
+                                <button type="button" onclick="removeImage()" class="text-destructive hover:text-destructive/80">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="error-message text-destructive text-sm mt-1 hidden"></div>
+                    </div>
+
+                    <!-- Video Upload (Optional) -->
+                    <div>
+                        <label class="block text-sm font-semibold text-foreground mb-2" data-en="Upload Video (Optional)" data-hi="वीडियो अपलोड करें (वैकल्पिक)">वीडियो अपलोड करें (वैकल्पिक)</label>
+                        <div class="file-drop-zone" onclick="document.getElementById('video-upload').click()">
+                            <i class="fas fa-video text-4xl text-muted-foreground mb-4"></i>
+                            <p class="text-lg font-medium text-foreground mb-2" data-en="Click to upload video" data-hi="वीडियो अपलोड करने के लिए क्लिक करें">वीडियो अपलोड करने के लिए क्लिक करें</p>
+                            <p class="text-sm text-muted-foreground" data-en="MP4 up to 20MB" data-hi="MP4 20MB तक">MP4 20MB तक</p>
+                        </div>
+                        <input type="file" id="video-upload" name="video" accept=".mp4" class="hidden" onchange="handleVideoUpload(this)">
+                        <div id="video-preview" class="mt-4 hidden">
+                            <div class="flex items-center justify-between bg-muted p-3 rounded-lg">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fas fa-video text-primary"></i>
+                                    <span id="video-name" class="text-sm font-medium"></span>
+                                </div>
+                                <button type="button" onclick="removeVideo()" class="text-destructive hover:text-destructive/80">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Generated Complaint ID Display -->
+                    <div id="complaint-id-display" class="hidden bg-primary/10 border border-primary/20 rounded-lg p-4">
+                        <div class="flex items-center space-x-2">
+                            <i class="fas fa-hashtag text-primary"></i>
+                            <span class="font-semibold text-primary" data-en="Complaint ID:" data-hi="शिकायत आईडी:">शिकायत आईडी:</span>
+                            <span id="generated-complaint-id" class="font-mono text-primary"></span>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="flex gap-4">
+                        <button type="submit" class="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground py-4 px-8 rounded-lg font-semibold text-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                            <span data-en="Submit Complaint" data-hi="शिकायत जमा करें">शिकायत जमा करें</span>
+                        </button>
+                        <button type="button" onclick="resetForm()" class="px-8 py-4 border border-border text-foreground rounded-lg font-semibold hover:bg-muted transition-colors">
+                            <span data-en="Reset" data-hi="रीसेट">रीसेट</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+        <!-- @END_COMPONENT: ReportIssuePage -->
+
+        <!-- @COMPONENT: TrackComplaintPage [Complaint status tracking] -->
+        <section id="track-page" class="page-section">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <div class="text-center mb-12">
+                    <h1 class="text-4xl font-bold text-foreground mb-4" data-en="Track Your Complaint" data-hi="अपनी शिकायत को ट्रैक करें">अपनी शिकायत को ट्रैक करें</h1>
+                    <p class="text-xl text-muted-foreground" data-en="Enter your complaint ID to check the current status" data-hi="वर्तमान स्थिति जांचने के लिए अपनी शिकायत आईडी दर्ज करें">वर्तमान स्थिति जांचने के लिए अपनी शिकायत आईडी दर्ज करें</p>
+                </div>
+
+                <!-- Search Form -->
+                <div class="bg-card rounded-xl shadow-lg p-8 mb-8">
+                    <form id="track-form" class="flex gap-4">
+                        <div class="flex-1">
+                            <input type="text" id="complaint-id-input" 
+                                   class="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-ring focus:border-transparent bg-background text-foreground placeholder-muted-foreground"
+                                   data-en-placeholder="Enter Complaint ID (e.g., JH2024001234)" data-hi-placeholder="शिकायत आईडी दर्ज करें (उदा. JH2024001234)"
+                                   placeholder="शिकायत आईडी दर्ज करें (उदा. JH2024001234)">
+                        </div>
+                        <button type="submit" class="px-8 py-3 bg-primary text-primary-foreground rounded-lg font-semibold hover:bg-primary/90 transition-colors">
+                            <i class="fas fa-search mr-2"></i>
+                            <span data-en="Track" data-hi="ट्रैक करें">ट्रैक करें</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Complaint Details -->
+                <div id="complaint-details" class="hidden">
+                    <div class="bg-card rounded-xl shadow-lg p-8">
+                        <!-- Complaint Header -->
+                        <div class="border-b border-border pb-6 mb-6">
+                            <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-4">
+                                <h2 id="complaint-title" class="text-2xl font-bold text-foreground" data-mock="true">Broken streetlight on Main Road near Bus Stand</h2>
+                                <div id="complaint-status" class="mt-2 md:mt-0">
+                                    <span class="status-indicator status-assigned"></span>
+                                    <span class="text-sm font-semibold text-foreground" data-bind="complaint.status" data-mock="true">Assigned</span>
+                                </div>
+                            </div>
+                            <div class="text-sm text-muted-foreground space-y-1">
+                                <p><span data-en="Complaint ID:" data-hi="शिकायत आईडी:">शिकायत आईडी:</span> <span id="complaint-id-display" class="font-mono" data-bind="complaint.id" data-mock="true">JH2024001234</span></p>
+                                <p><span data-en="Submitted on:" data-hi="जमा किया गया:">जमा किया गया:</span> <span id="complaint-date" data-bind="complaint.date" data-mock="true">15 Dec 2024, 2:30 PM</span></p>
+                                <p><span data-en="Category:" data-hi="श्रेणी:">श्रेणी:</span> <span id="complaint-category" data-bind="complaint.category" data-mock="true">Street Lighting</span></p>
+                            </div>
+                        </div>
+
+                        <!-- Status Timeline -->
+                        <div class="mb-8">
+                            <h3 class="text-xl font-semibold text-foreground mb-6" data-en="Status Timeline" data-hi="स्थिति समयरेखा">स्थिति समयरेखा</h3>
+                            <div class="space-y-4">
+                                <!-- @MAP: statusHistory.map(status => ( -->
+                                <div class="flex items-start space-x-4" data-mock="true">
+                                    <div class="w-4 h-4 bg-secondary rounded-full mt-1"></div>
+                                    <div class="flex-1">
+                                        <div class="flex items-center justify-between">
+                                            <span class="font-semibold text-foreground" data-bind="status.label">Reported</span>
+                                            <span class="text-sm text-muted-foreground" data-bind="status.date">15 Dec 2024, 2:30 PM</span>
+                                        </div>
+                                        <p class="text-sm text-muted-foreground mt-1" data-bind="status.description">Your complaint has been successfully submitted and is under review.</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start space-x-4" data-mock="true">
+                                    <div class="w-4 h-4 bg-primary rounded-full mt-1"></div>
+                                    <div class="flex-1">
+                                        <div class="flex items-center justify-between">
+                                            <span class="font-semibold text-foreground">Verified</span>
+                                            <span class="text-sm text-muted-foreground">16 Dec 2024, 10:15 AM</span>
+                                        </div>
+                                        <p class="text-sm text-muted-foreground mt-1">Complaint verified by field officer. Issue confirmed and documented.</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start space-x-4" data-mock="true">
+                                    <div class="w-4 h-4 bg-accent rounded-full mt-1"></div>
+                                    <div class="flex-1">
+                                        <div class="flex items-center justify-between">
+                                            <span class="font-semibold text-foreground">Assigned</span>
+                                            <span class="text-sm text-muted-foreground">17 Dec 2024, 9:00 AM</span>
+                                        </div>
+                                        <p class="text-sm text-muted-foreground mt-1">Assigned to maintenance team. Work scheduled to begin within 3-5 business days.</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start space-x-4 opacity-50" data-mock="true">
+                                    <div class="w-4 h-4 border-2 border-muted-foreground rounded-full mt-1"></div>
+                                    <div class="flex-1">
+                                        <span class="font-semibold text-muted-foreground">Resolved</span>
+                                        <p class="text-sm text-muted-foreground mt-1">Resolution pending...</p>
+                                    </div>
+                                </div>
+                                <!-- @END_MAP )) -->
+                            </div>
+                        </div>
+
+                        <!-- Complaint Details -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                            <div>
+                                <h3 class="text-lg font-semibold text-foreground mb-4" data-en="Description" data-hi="विवरण">विवरण</h3>
+                                <p id="complaint-description" class="text-muted-foreground leading-relaxed" data-bind="complaint.description" data-mock="true">
+                                    The streetlight on Main Road near the Bus Stand has been broken for the past week. This is causing inconvenience to pedestrians and vehicles, especially during evening hours. The area becomes very dark and unsafe for commuters.
+                                </p>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold text-foreground mb-4" data-en="Location" data-hi="स्थान">स्थान</h3>
+                                <p id="complaint-address" class="text-muted-foreground mb-2" data-bind="complaint.address" data-mock="true">
+                                    Main Road, Near Bus Stand, Ranchi, Jharkhand
+                                </p>
+                                <div class="text-sm text-muted-foreground">
+                                    <span data-en="GPS:" data-hi="जीपीएस:">जीपीएस:</span> 
+                                    <span id="complaint-coordinates" data-bind="complaint.coordinates" data-mock="true">23.3441, 85.3096</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Media Gallery -->
+                        <div>
+                            <h3 class="text-lg font-semibold text-foreground mb-4" data-en="Attached Media" data-hi="संलग्न मीडिया">संलग्न मीडिया</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <!-- @MAP: complaint.media.map(item => ( -->
+                                <div class="bg-muted rounded-lg p-4" data-mock="true">
+                                    <!-- Image showing a broken streetlight on a busy road in an Indian city -->
+                                    <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=800&h=600" 
+                                         alt="Broken streetlight issue" 
+                                         class="w-full h-40 object-cover rounded-lg mb-2">
+                                    <p class="text-sm text-muted-foreground text-center" data-en="Image uploaded" data-hi="छवि अपलोड की गई">छवि अपलोड की गई</p>
+                                </div>
+                                <!-- @END_MAP )) -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- No Results -->
+                <div id="no-results" class="hidden text-center py-12">
+                    <i class="fas fa-search text-6xl text-muted-foreground mb-4"></i>
+                    <h3 class="text-xl font-semibold text-foreground mb-2" data-en="No complaint found" data-hi="कोई शिकायत नहीं मिली">कोई शिकायत नहीं मिली</h3>
+                    <p class="text-muted-foreground" data-en="Please check your complaint ID and try again" data-hi="कृपया अपनी शिकायत आईडी जांचें और पुनः प्रयास करें">कृपया अपनी शिकायत आईडी जांचें और पुनः प्रयास करें</p>
+                </div>
+            </div>
+        </section>
+        <!-- @END_COMPONENT: TrackComplaintPage -->
+
+        <!-- @COMPONENT: AboutPage [Portal information and citizen rights] -->
+        <section id="about-page" class="page-section">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <div class="text-center mb-12">
+                    <h1 class="text-4xl font-bold text-foreground mb-4" data-en="About Jharkhand Civic Portal" data-hi="झारखंड सिविक पोर्टल के बारे में">झारखंड सिविक पोर्टल के बारे में</h1>
+                    <p class="text-xl text-muted-foreground max-w-3xl mx-auto" data-en="Empowering citizens to contribute to better infrastructure and governance in Jharkhand" data-hi="झारखंड में बेहतर बुनियादी ढांचे और शासन में योगदान देने के लिए नागरिकों को सशक्त बनाना">झारखंड में बेहतर बुनियादी ढांचे और शासन में योगदान देने के लिए नागरिकों को सशक्त बनाना</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
+                    <!-- Vision & Mission -->
+                    <div class="bg-card rounded-xl shadow-lg p-8">
+                        <h2 class="text-2xl font-bold text-foreground mb-6" data-en="Our Vision & Mission" data-hi="हमारी दृष्टि और मिशन">हमारी दृष्टि और मिशन</h2>
+                        <div class="space-y-6">
+                            <div>
+                                <h3 class="text-lg font-semibold text-primary mb-2" data-en="Vision" data-hi="दृष्टि">दृष्टि</h3>
+                                <p class="text-muted-foreground" data-en="To create a transparent, efficient, and responsive civic infrastructure management system that empowers every citizen of Jharkhand to contribute towards building a better state." data-hi="एक पारदर्शी, कुशल और उत्तरदायी सिविक इन्फ्रास्ट्रक्चर प्रबंधन सिस्टम बनाना जो झारखंड के हर नागरिक को एक बेहतर राज्य बनाने की दिशा में योगदान देने के लिए सशक्त बनाता है।">एक पारदर्शी, कुशल और उत्तरदायी सिविक इन्फ्रास्ट्रक्चर प्रबंधन सिस्टम बनाना जो झारखंड के हर नागरिक को एक बेहतर राज्य बनाने की दिशा में योगदान देने के लिए सशक्त बनाता है।</p>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold text-secondary mb-2" data-en="Mission" data-hi="मिशन">मिशन</h3>
+                                <p class="text-muted-foreground" data-en="To provide a digital platform that enables citizens to report civic issues, track resolution progress, and participate actively in improving Jharkhand's infrastructure while ensuring accountability and timely action from government departments." data-hi="एक डिजिटल प्लेटफॉर्म प्रदान करना जो नागरिकों को सिविक समस्याओं की रिपोर्ट करने, समाधान की प्रगति को ट्रैक करने और सरकारी विभागों से जवाबदेही और समय पर कार्रवाई सुनिश्चित करते हुए झारखंड के बुनियादी ढांचे में सुधार में सक्रिय रूप से भाग लेने में सक्षम बनाता है।">एक डिजिटल प्लेटफॉर्म प्रदान करना जो नागरिकों को सिविक समस्याओं की रिपोर्ट करने, समाधान की प्रगति को ट्रैक करने और सरकारी विभागों से जवाबदेही और समय पर कार्रवाई सुनिश्चित करते हुए झारखंड के बुनियादी ढांचे में सुधार में सक्रिय रूप से भाग लेने में सक्षम बनाता है।</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- How We Help -->
+                    <div class="bg-card rounded-xl shadow-lg p-8">
+                        <h2 class="text-2xl font-bold text-foreground mb-6" data-en="How We Help Jharkhand" data-hi="हम झारखंड की कैसे मदद करते हैं">हम झारखंड की कैसे मदद करते हैं</h2>
+                        <div class="space-y-4">
+                            <div class="flex items-start space-x-3">
+                                <i class="fas fa-check-circle text-primary text-xl mt-1"></i>
+                                <p class="text-muted-foreground" data-en="Faster identification and resolution of infrastructure issues" data-hi="बुनियादी ढांचे की समस्याओं की तेज़ पहचान और समाधान">बुनियादी ढांचे की समस्याओं की तेज़ पहचान और समाधान</p>
+                            </div>
+                            <div class="flex items-start space-x-3">
+                                <i class="fas fa-check-circle text-primary text-xl mt-1"></i>
+                                <p class="text-muted-foreground" data-en="Enhanced transparency in government processes" data-hi="सरकारी प्रक्रियाओं में बेहतर पारदर्शिता">सरकारी प्रक्रियाओं में बेहतर पारदर्शिता</p>
+                            </div>
+                            <div class="flex items-start space-x-3">
+                                <i class="fas fa-check-circle text-primary text-xl mt-1"></i>
+                                <p class="text-muted-foreground" data-en="Improved quality of life for citizens" data-hi="नागरिकों के जीवन की गुणवत्ता में सुधार">नागरिकों के जीवन की गुणवत्ता में सुधार</p>
+                            </div>
+                            <div class="flex items-start space-x-3">
+                                <i class="fas fa-check-circle text-primary text-xl mt-1"></i>
+                                <p class="text-muted-foreground" data-en="Data-driven decision making for urban planning" data-hi="शहरी नियोजन के लिए डेटा-संचालित निर्णय लेना">शहरी नियोजन के लिए डेटा-संचालित निर्णय लेना</p>
+                            </div>
+                            <div class="flex items-start space-x-3">
+                                <i class="fas fa-check-circle text-primary text-xl mt-1"></i>
+                                <p class="text-muted-foreground" data-en="Strengthened citizen-government collaboration" data-hi="नागरिक-सरकार सहयोग को मजबूत बनाना">नागरिक-सरकार सहयोग को मजबूत बनाना</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Citizen Rights -->
+                <div class="bg-card rounded-xl shadow-lg p-8 mb-16">
+                    <h2 class="text-2xl font-bold text-foreground mb-8" data-en="Your Rights as a Citizen" data-hi="एक नागरिक के रूप में आपके अधिकार">एक नागरिक के रूप में आपके अधिकार</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="space-y-6">
+                            <div class="flex items-start space-x-4">
+                                <div class="w-8 h-8 bg-primary rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                                    <i class="fas fa-gavel text-primary-foreground text-sm"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold text-foreground mb-1" data-en="Right to Report" data-hi="रिपोर्ट करने का अधिकार">रिपोर्ट करने का अधिकार</h3>
+                                    <p class="text-sm text-muted-foreground" data-en="Every citizen has the right to report civic issues without fear of retaliation" data-hi="हर नागरिक को बदला लेने के डर के बिना सिविक समस्याओं की रिपोर्ट करने का अधिकार है">हर नागरिक को बदला लेने के डर के बिना सिविक समस्याओं की रिपोर्ट करने का अधिकार है</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start space-x-4">
+                                <div class="w-8 h-8 bg-secondary rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                                    <i class="fas fa-eye text-secondary-foreground text-sm"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold text-foreground mb-1" data-en="Right to Track" data-hi="ट्रैक करने का अधिकार">ट्रैक करने का अधिकार</h3>
+                                    <p class="text-sm text-muted-foreground" data-en="Track the progress of your complaints and receive timely updates" data-hi="अपनी शिकायतों की प्रगति को ट्रैक करें और समय पर अपडेट प्राप्त करें">अपनी शिकायतों की प्रगति को ट्रैक करें और समय पर अपडेट प्राप्त करें</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start space-x-4">
+                                <div class="w-8 h-8 bg-accent rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                                    <i class="fas fa-clock text-accent-foreground text-sm"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold text-foreground mb-1" data-en="Right to Timely Response" data-hi="समयबद्ध प्रतिक्रिया का अधिकार">समयबद्ध प्रतिक्रिया का अधिकार</h3>
+                                    <p class="text-sm text-muted-foreground" data-en="Expect acknowledgment within 24 hours and action within prescribed timelines" data-hi="24 घंटे के भीतर पावती और निर्धारित समयसीमा के भीतर कार्रवाई की अपेक्षा करें">24 घंटे के भीतर पावती और निर्धारित समयसीमा के भीतर कार्रवाई की अपेक्षा करें</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="space-y-6">
+                            <div class="flex items-start space-x-4">
+                                <div class="w-8 h-8 bg-primary rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                                    <i class="fas fa-shield-alt text-primary-foreground text-sm"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold text-foreground mb-1" data-en="Right to Privacy" data-hi="गोपनीयता का अधिकार">गोपनीयता का अधिकार</h3>
+                                    <p class="text-sm text-muted-foreground" data-en="Your personal information will be protected and used only for complaint resolution" data-hi="आपकी व्यक्तिगत जानकारी सुरक्षित रहेगी और केवल शिकायत निवारण के लिए उपयोग की जाएगी">आपकी व्यक्तिगत जानकारी सुरक्षित रहेगी और केवल शिकायत निवारण के लिए उपयोग की जाएगी</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start space-x-4">
+                                <div class="w-8 h-8 bg-secondary rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                                    <i class="fas fa-balance-scale text-secondary-foreground text-sm"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold text-foreground mb-1" data-en="Right to Appeal" data-hi="अपील का अधिकार">अपील का अधिकार</h3>
+                                    <p class="text-sm text-muted-foreground" data-en="Appeal to higher authorities if unsatisfied with the resolution" data-hi="समाधान से असंतुष्ट होने पर उच्च अधिकारियों से अपील करें">समाधान से असंतुष्ट होने पर उच्च अधिकारियों से अपील करें</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start space-x-4">
+                                <div class="w-8 h-8 bg-accent rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                                    <i class="fas fa-users text-accent-foreground text-sm"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold text-foreground mb-1" data-en="Right to Participate" data-hi="भाग लेने का अधिकार">भाग लेने का अधिकार</h3>
+                                    <p class="text-sm text-muted-foreground" data-en="Actively participate in governance and community development initiatives" data-hi="शासन और सामुदायिक विकास की पहलों में सक्रिय रूप से भाग लें">शासन और सामुदायिक विकास की पहलों में सक्रिय रूप से भाग लें</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Complaint Handling Process -->
+                <div class="bg-card rounded-xl shadow-lg p-8">
+                    <h2 class="text-2xl font-bold text-foreground mb-8" data-en="How Complaints Are Handled" data-hi="शिकायतों को कैसे संभाला जाता है">शिकायतों को कैसे संभाला जाता है</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-primary rounded-full flex items-center justify-center mx-auto mb-4">
+                                <span class="text-2xl font-bold text-primary-foreground">1</span>
+                            </div>
+                            <h3 class="font-semibold text-foreground mb-2" data-en="Submission" data-hi="सबमिशन">सबमिशन</h3>
+                            <p class="text-sm text-muted-foreground" data-en="Complaint received and assigned unique ID" data-hi="शिकायत प्राप्त हुई और विशिष्ट आईडी सौंपी गई">शिकायत प्राप्त हुई और विशिष्ट आईडी सौंपी गई</p>
+                        </div>
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mx-auto mb-4">
+                                <span class="text-2xl font-bold text-secondary-foreground">2</span>
+                            </div>
+                            <h3 class="font-semibold text-foreground mb-2" data-en="Verification" data-hi="सत्यापन">सत्यापन</h3>
+                            <p class="text-sm text-muted-foreground" data-en="Field verification within 2-3 business days" data-hi="2-3 कार्य दिवसों के भीतर फील्ड सत्यापन">2-3 कार्य दिवसों के भीतर फील्ड सत्यापन</p>
+                        </div>
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-accent rounded-full flex items-center justify-center mx-auto mb-4">
+                                <span class="text-2xl font-bold text-accent-foreground">3</span>
+                            </div>
+                            <h3 class="font-semibold text-foreground mb-2" data-en="Assignment" data-hi="असाइनमेंट">असाइनमेंट</h3>
+                            <p class="text-sm text-muted-foreground" data-en="Assigned to relevant department for action" data-hi="कार्रवाई के लिए संबंधित विभाग को सौंपा गया">कार्रवाई के लिए संबंधित विभाग को सौंपा गया</p>
+                        </div>
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-primary rounded-full flex items-center justify-center mx-auto mb-4">
+                                <span class="text-2xl font-bold text-primary-foreground">4</span>
+                            </div>
+                            <h3 class="font-semibold text-foreground mb-2" data-en="Resolution" data-hi="समाधान">समाधान</h3>
+                            <p class="text-sm text-muted-foreground" data-en="Issue resolved and status updated" data-hi="समस्या हल हो गई और स्थिति अपडेट हो गई">समस्या हल हो गई और स्थिति अपडेट हो गई</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- @END_COMPONENT: AboutPage -->
+    </main>
+
+    <script>
+        // @STATE: currentLanguage:string = 'hi'
+        // @STATE: currentPage:string = 'home'
+        // @STATE: isFormSubmitting:boolean = false
+
+        let currentLanguage = 'hi';
+        let currentPage = 'home';
+        let isFormSubmitting = false;
+
+        // Language toggle functionality
+        function toggleLanguage(lang) {
+            currentLanguage = lang;
+            
+            // Update button states
+            document.getElementById('lang-hi').className = lang === 'hi' 
+                ? 'px-3 py-1 rounded bg-primary text-primary-foreground text-sm font-medium transition-colors'
+                : 'px-3 py-1 rounded text-muted-foreground text-sm font-medium transition-colors';
+            document.getElementById('lang-en').className = lang === 'en' 
+                ? 'px-3 py-1 rounded bg-primary text-primary-foreground text-sm font-medium transition-colors'
+                : 'px-3 py-1 rounded text-muted-foreground text-sm font-medium transition-colors';
+
+            // Update all text elements
+            const elements = document.querySelectorAll('[data-en], [data-hi]');
+            elements.forEach(element => {
+                const text = element.getAttribute(`data-${lang}`);
+                if (text) {
+                    element.textContent = text;
+                }
+            });
+
+            // Update placeholders
+            const inputs = document.querySelectorAll('input[data-en-placeholder], textarea[data-en-placeholder]');
+            inputs.forEach(input => {
+                const placeholder = input.getAttribute(`data-${lang}-placeholder`);
+                if (placeholder) {
+                    input.placeholder = placeholder;
+                }
+            });
+        }
+
+        // Page navigation
+        function showPage(pageId) {
+            // Hide all pages
+            document.querySelectorAll('.page-section').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // Show selected page
+            document.getElementById(`${pageId}-page`).classList.add('active');
+            currentPage = pageId;
+            
+            // Close mobile menu
+            document.getElementById('mobile-menu').classList.add('hidden');
+            
+            // Scroll to top
+            window.scrollTo(0, 0);
+        }
+
+        // Mobile menu toggle
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        // Toast notification
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type}`;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // GPS Location functionality
+        // @FUNCTIONALITY: GPS location detection should use the browser's geolocation API
+        function getCurrentLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        document.getElementById('latitude').value = position.coords.latitude.toFixed(6);
+                        document.getElementById('longitude').value = position.coords.longitude.toFixed(6);
+                        showToast(currentLanguage === 'hi' ? 'स्थान सफलतापूर्वक प्राप्त हुआ' : 'Location detected successfully');
+                    },
+                    (error) => {
+                        showToast(currentLanguage === 'hi' ? 'स्थान प्राप्त करने में त्रुटि' : 'Error getting location', 'error');
+                    }
+                );
+            } else {
+                showToast(currentLanguage === 'hi' ? 'जीपीएस समर्थित नहीं है' : 'Geolocation not supported', 'error');
+            }
+        }
+
+        // File upload handlers
+        function handleImageUpload(input) {
+            const file = input.files[0];
+            if (file) {
+                // Validate file size (5MB)
+                if (file.size > 5 * 1024 * 1024) {
+                    showToast(currentLanguage === 'hi' ? 'छवि 5MB से बड़ी नहीं होनी चाहिए' : 'Image must be smaller than 5MB', 'error');
+                    input.value = '';
+                    return;
+                }
+                
+                // Show preview
+                document.getElementById('image-preview').classList.remove('hidden');
+                document.getElementById('image-name').textContent = file.name;
+            }
+        }
+
+        function handleVideoUpload(input) {
+            const file = input.files[0];
+            if (file) {
+                // Validate file size (20MB)
+                if (file.size > 20 * 1024 * 1024) {
+                    showToast(currentLanguage === 'hi' ? 'वीडियो 20MB से बड़ा नहीं होना चाहिए' : 'Video must be smaller than 20MB', 'error');
+                    input.value = '';
+                    return;
+                }
+                
+                // Show preview
+                document.getElementById('video-preview').classList.remove('hidden');
+                document.getElementById('video-name').textContent = file.name;
+            }
+        }
+
+        function removeImage() {
+            document.getElementById('image-upload').value = '';
+            document.getElementById('image-preview').classList.add('hidden');
+        }
+
+        function removeVideo() {
+            document.getElementById('video-upload').value = '';
+            document.getElementById('video-preview').classList.add('hidden');
+        }
+
+        // Generate complaint ID
+        function generateComplaintId() {
+            const year = new Date().getFullYear();
+            const randomNum = Math.floor(Math.random() * 900000) + 100000;
+            return `JH${year}${randomNum}`;
+        }
+
+        // Form submission
+        // @FUNCTIONALITY: Form should validate all required fields and submit to /api/complaints endpoint
+        document.getElementById('complaint-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (isFormSubmitting) return;
+            isFormSubmitting = true;
+            
+            // Validate form
+            const title = document.getElementById('title').value.trim();
+            const category = document.getElementById('category').value;
+            const description = document.getElementById('description').value.trim();
+            const address = document.getElementById('address').value.trim();
+            const image = document.getElementById('image-upload').files[0];
+            
+            if (!title || !category || !description || !address || !image) {
+                showToast(currentLanguage === 'hi' ? 'कृपया सभी आवश्यक फ़ील्ड भरें' : 'Please fill all required fields', 'error');
+                isFormSubmitting = false;
+                return;
+            }
+            
+            // Generate and display complaint ID
+            const complaintId = generateComplaintId();
+            document.getElementById('generated-complaint-id').textContent = complaintId;
+            document.getElementById('complaint-id-display').classList.remove('hidden');
+            
+            // Simulate form submission
+            // TODO: Implement actual API call to /api/complaints
+            setTimeout(() => {
+                showToast(currentLanguage === 'hi' ? 'शिकायत सफलतापूर्वक जमा की गई' : 'Complaint submitted successfully');
+                isFormSubmitting = false;
+                
+                // Show tracking option
+                if (confirm(currentLanguage === 'hi' ? 'क्या आप अपनी शिकायत को ट्रैक करना चाहते हैं?' : 'Would you like to track your complaint?')) {
+                    document.getElementById('complaint-id-input').value = complaintId;
+                    showPage('track');
+                    trackComplaint(complaintId);
+                }
+            }, 2000);
+        });
+
+        // Reset form
+        function resetForm() {
+            document.getElementById('complaint-form').reset();
+            document.getElementById('image-preview').classList.add('hidden');
+            document.getElementById('video-preview').classList.add('hidden');
+            document.getElementById('complaint-id-display').classList.add('hidden');
+            document.getElementById('latitude').value = '';
+            document.getElementById('longitude').value = '';
+        }
+
+        // Track complaint
+        // @FUNCTIONALITY: Should fetch complaint details from /api/complaints/:id endpoint
+        document.getElementById('track-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const complaintId = document.getElementById('complaint-id-input').value.trim();
+            
+            if (!complaintId) {
+                showToast(currentLanguage === 'hi' ? 'कृपया शिकायत आईडी दर्ज करें' : 'Please enter complaint ID', 'error');
+                return;
+            }
+            
+            trackComplaint(complaintId);
+        });
+
+        function trackComplaint(complaintId) {
+            // Hide previous results
+            document.getElementById('complaint-details').classList.add('hidden');
+            document.getElementById('no-results').classList.add('hidden');
+            
+            // TODO: Implement actual API call to /api/complaints/:complaintId
+            // Simulate API call
+            setTimeout(() => {
+                // For demo purposes, show details for any ID starting with JH
+                if (complaintId.startsWith('JH')) {
+                    document.getElementById('complaint-details').classList.remove('hidden');
+                    // Update complaint details with real data when API is implemented
+                } else {
+                    document.getElementById('no-results').classList.remove('hidden');
+                }
+            }, 1000);
+        }
+
+        // File drop zone handlers
+        // @FUNCTIONALITY: Implement drag and drop file upload functionality
+        document.querySelectorAll('.file-drop-zone').forEach(zone => {
+            zone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                zone.classList.add('dragover');
+            });
+            
+            zone.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                zone.classList.remove('dragover');
+            });
+            
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                zone.classList.remove('dragover');
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    const input = zone.parentElement.querySelector('input[type="file"]');
+                    input.files = files;
+                    
+                    if (input.id === 'image-upload') {
+                        handleImageUpload(input);
+                    } else if (input.id === 'video-upload') {
+                        handleVideoUpload(input);
+                    }
+                }
+            });
+        });
+
+        // Initialize page
+        (function() {
+            // Set default language
+            toggleLanguage('hi');
+            
+            // Handle browser back/forward
+            window.addEventListener('popstate', (e) => {
+                if (e.state && e.state.page) {
+                    showPage(e.state.page);
+                }
+            });
+            
+            // Set initial state
+            history.replaceState({page: 'home'}, '', '');
+        })();
+    </script>
+</body>
+</html>
