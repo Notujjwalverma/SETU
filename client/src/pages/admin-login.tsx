@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useLanguage } from "@/hooks/use-language";
 import { useAdmin } from "@/hooks/use-admin";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -20,7 +19,6 @@ const loginSchema = z.object({
 type LoginData = z.infer<typeof loginSchema>;
 
 export default function AdminLogin() {
-  const { t } = useLanguage();
   const { login } = useAdmin();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
@@ -63,10 +61,10 @@ export default function AdminLogin() {
             <Shield className="text-primary-foreground text-2xl" />
           </div>
           <CardTitle className="text-2xl">
-            {t("अधिकारी लॉगिन")}
+            Official Login
           </CardTitle>
           <CardDescription>
-            {t("SETU - झारखंड सिविक पोर्टल प्रशासन")}
+            SETU - Jharkhand Civic Portal Administration
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -78,11 +76,11 @@ export default function AdminLogin() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel data-testid="label-username">
-                      {t("उपयोगकर्ता नाम")}
+                      Username
                     </FormLabel>
                     <FormControl>
                       <Input
-                        placeholder={t("अपना उपयोगकर्ता नाम दर्ज करें")}
+                        placeholder="Enter your username"
                         {...field}
                         data-testid="input-username"
                       />
@@ -98,13 +96,13 @@ export default function AdminLogin() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel data-testid="label-password">
-                      {t("पासवर्ड")}
+                      Password
                     </FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Input
                           type={showPassword ? "text" : "password"}
-                          placeholder={t("अपना पासवर्ड दर्ज करें")}
+                          placeholder="Enter your password"
                           {...field}
                           data-testid="input-password"
                         />
@@ -133,20 +131,20 @@ export default function AdminLogin() {
                 className="w-full"
                 data-testid="button-login"
               >
-                {isLoading ? t("लॉगिन हो रहा है...") : t("लॉगिन करें")}
+                {isLoading ? "Logging in..." : "Login"}
               </Button>
             </form>
           </Form>
 
-          <div className="mt-6 p-4 bg-muted rounded-lg">
+          {/* <div className="mt-6 p-4 bg-muted rounded-lg">
             <p className="text-sm text-muted-foreground text-center mb-2">
-              {t("डेमो क्रेडेंशियल:")}
+              Demo Credentials:
             </p>
             <div className="text-sm text-center">
-              <p><strong>{t("उपयोगकर्ता नाम")}:</strong> admin</p>
-              <p><strong>{t("पासवर्ड")}:</strong> admin123</p>
+              <p><strong>Username:</strong> admin</p>
+              <p><strong>Password:</strong> admin123</p>
             </div>
-          </div>
+          </div> */}
         </CardContent>
       </Card>
     </div>

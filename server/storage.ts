@@ -12,7 +12,11 @@ import {
   type WhatsAppRequest,
   type InsertWhatsAppRequest,
   type OtpVerification,
-  type InsertOtpVerification
+  type InsertOtpVerification,
+  type SpamDetectionPattern,
+  type InsertSpamPattern,
+  type AdminActivity,
+  type InsertAdminActivity
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -28,6 +32,10 @@ export interface IStorage {
   getComplaint(complaintId: string): Promise<Complaint | undefined>;
   getAllComplaints(options?: { category?: string; status?: string; limit?: number; offset?: number; date?: string }): Promise<Complaint[]>;
   updateComplaintStatus(complaintId: string, status: string, userId?: string): Promise<void>;
+  updateComplaintPriority(complaintId: string, priority: string, userId?: string): Promise<void>;
+  updateComplaintDescription(complaintId: string, description: string, userId?: string): Promise<void>;
+  updateComplaintMergeInfo(complaintId: string, mergedComplaintIds: string[], reason: string): Promise<void>;
+  markComplaintAsMerged(complaintId: string, mergedIntoId: string, reason: string): Promise<void>;
   
   // Status history
   addStatusHistory(history: InsertStatusHistory): Promise<StatusHistory>;
@@ -120,16 +128,21 @@ export class MemStorage implements IStorage {
     const complaintId = this.generateComplaintId();
     const now = new Date();
     
+    // Calculate initial priority based on similar complaints
+    const initialPriority = await this.calculateInitialPriority(insertComplaint);
+    
     const complaint: Complaint = {
       ...insertComplaint,
       id,
       complaintId,
       status: "Reported",
+      priority: initialPriority,
       latitude: insertComplaint.latitude || null,
       longitude: insertComplaint.longitude || null,
       imagePath: insertComplaint.imagePath || null,
       videoPath: insertComplaint.videoPath || null,
       phoneVerified: 1, // Mark as verified since OTP process completed
+      smsUpdates: insertComplaint.smsUpdates ? 1 : 0,
       createdAt: now,
       updatedAt: now,
     };
@@ -140,8 +153,11 @@ export class MemStorage implements IStorage {
     await this.addStatusHistory({
       complaintId,
       status: "Reported",
-      description: "Complaint has been successfully submitted and is under review.",
+      description: `Complaint has been successfully submitted and is under review.${initialPriority !== 'Normal' ? ` Priority automatically set to ${initialPriority} due to similar complaints in the area.` : ''}`,
     });
+    
+    // Check and escalate similar complaints if needed
+    await this.escalateSimilarComplaints(complaint);
     
     return complaint;
   }
@@ -183,18 +199,95 @@ export class MemStorage implements IStorage {
     return complaints;
   }
 
-  async updateComplaintStatus(complaintId: string, status: string, userId?: string): Promise<void> {
+  async updateComplaintStatus(complaintId: string, status: string, userId?: string, reason?: string): Promise<void> {
     const complaint = this.complaints.get(complaintId);
     if (complaint) {
       complaint.status = status;
       complaint.updatedAt = new Date();
       this.complaints.set(complaintId, complaint);
       
-      // Add status history entry
+      // Add status history entry with specific handling for rejection and deletion
+      let description: string;
+      if (status === 'Rejected' && reason) {
+        description = `Complaint rejected${userId ? ` by admin` : ''}. Reason: ${reason}`;
+      } else if (status === 'Deleted' && reason) {
+        description = `Complaint deleted${userId ? ` by admin` : ''}. Reason: ${reason}`;
+      } else {
+        description = `Status updated to ${status}${userId ? ` by official` : ''}`;
+      }
+      
       await this.addStatusHistory({
         complaintId,
         status,
-        description: `Status updated to ${status}${userId ? ` by official` : ''}`,
+        description,
+      });
+    }
+  }
+
+  async updateComplaintPriority(complaintId: string, priority: string, userId?: string): Promise<void> {
+    const complaint = this.complaints.get(complaintId);
+    if (complaint) {
+      const oldPriority = complaint.priority;
+      complaint.priority = priority;
+      complaint.updatedAt = new Date();
+      this.complaints.set(complaintId, complaint);
+      
+      // Add status history entry for priority change
+      await this.addStatusHistory({
+        complaintId,
+        status: complaint.status,
+        description: `Priority changed from ${oldPriority} to ${priority}${userId ? ` by admin` : ''}`,
+      });
+    }
+  }
+
+  async updateComplaintDescription(complaintId: string, description: string, userId?: string): Promise<void> {
+    const complaint = this.complaints.get(complaintId);
+    if (complaint) {
+      complaint.description = description;
+      complaint.updatedAt = new Date();
+      this.complaints.set(complaintId, complaint);
+      
+      // Add status history entry for description change
+      await this.addStatusHistory({
+        complaintId,
+        status: complaint.status,
+        description: `Complaint description updated${userId ? ` by ${userId}` : ' (merged duplicate complaints)'}`,
+      });
+    }
+  }
+
+  async updateComplaintMergeInfo(complaintId: string, mergedComplaintIds: string[], reason: string): Promise<void> {
+    const complaint = this.complaints.get(complaintId);
+    if (complaint) {
+      complaint.mergedComplaintIds = JSON.stringify(mergedComplaintIds);
+      complaint.mergeReason = reason;
+      complaint.updatedAt = new Date();
+      this.complaints.set(complaintId, complaint);
+      
+      // Add status history entry for merge
+      await this.addStatusHistory({
+        complaintId,
+        status: complaint.status,
+        description: `${reason}. Merged complaints: ${mergedComplaintIds.join(', ')}`,
+      });
+    }
+  }
+
+  async markComplaintAsMerged(complaintId: string, mergedIntoId: string, reason: string): Promise<void> {
+    const complaint = this.complaints.get(complaintId);
+    if (complaint) {
+      complaint.isMerged = 1;
+      complaint.mergedIntoId = mergedIntoId;
+      complaint.mergeReason = reason;
+      complaint.updatedAt = new Date();
+      this.complaints.set(complaintId, complaint);
+      
+      // Add status history entry for being merged
+      await this.addStatusHistory({
+        complaintId,
+        status: 'Merged',
+        description: reason,
       });
     }
   }
@@ -344,20 +437,216 @@ export class MemStorage implements IStorage {
     const otpVerification = this.otpVerifications.get(phoneNumber);
     if (!otpVerification) return false;
     
-    // Check if OTP is expired
-    if (new Date() > new Date(otpVerification.expiresAt)) {
-      this.otpVerifications.delete(phoneNumber);
+    if (otpVerification.otpCode !== otpCode) {
+      otpVerification.attempts++;
+      this.otpVerifications.set(phoneNumber, otpVerification);
       return false;
     }
     
-    // Check if OTP matches
-    if (otpVerification.otp === otpCode) {
-      otpVerification.verified = 1;
-      this.otpVerifications.set(phoneNumber, otpVerification);
-      return true;
+    if (otpVerification.expiresAt < new Date()) {
+      return false;
     }
     
-    return false;
+    otpVerification.verified = 1;
+    this.otpVerifications.set(phoneNumber, otpVerification);
+    return true;
+  }
+
+  // SPAM DETECTION STORAGE METHODS
+
+  // Get recent complaints within specified hours
+  async getRecentComplaints(hours: number = 24): Promise<Complaint[]> {
+    const timeThreshold = new Date(Date.now() - hours * 60 * 60 * 1000);
+    
+    return Array.from(this.complaints.values())
+      .filter(complaint => new Date(complaint.createdAt) >= timeThreshold)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  // Get complaints by phone number
+  async getComplaintsByPhone(phoneNumber: string): Promise<Complaint[]> {
+    return Array.from(this.complaints.values())
+      .filter(complaint => complaint.reporterPhone === phoneNumber)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  // Update complaint spam detection results
+  async updateComplaintSpamStatus(
+    complaintId: string, 
+    spamData: {
+      isSpam: boolean;
+      spamScore: number;
+      spamReasons: string[];
+      imageValidation?: any;
+    }
+  ): Promise<void> {
+    const complaint = this.complaints.get(complaintId);
+    if (complaint) {
+      complaint.isSpam = spamData.isSpam ? 1 : 0;
+      complaint.spamScore = spamData.spamScore;
+      complaint.spamReasons = JSON.stringify(spamData.spamReasons);
+      complaint.spamAnalyzedAt = new Date();
+      
+      if (spamData.imageValidation) {
+        complaint.imageValidation = JSON.stringify(spamData.imageValidation);
+      }
+      
+      complaint.updatedAt = new Date();
+      this.complaints.set(complaintId, complaint);
+    }
+  }
+
+  // Get flagged complaints
+  async getFlaggedComplaints(status: string = 'flagged'): Promise<Complaint[]> {
+    return Array.from(this.complaints.values())
+      .filter(complaint => {
+        if (status === 'flagged') {
+          return complaint.isSpam === 1 || (complaint.spamScore && complaint.spamScore >= 50);
+        }
+        return complaint.status === status;
+      })
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  // Review spam complaint (approve/reject/flag)
+  async reviewSpamComplaint(
+    complaintId: string,
+    action: 'approve' | 'reject' | 'flag',
+    reason: string,
+    adminId: string
+  ): Promise<Complaint | null> {
+    const complaint = this.complaints.get(complaintId);
+    if (!complaint) return null;
+
+    switch (action) {
+      case 'approve':
+        complaint.isSpam = 0;
+        complaint.status = 'Reported';
+        break;
+      case 'reject':
+        complaint.isSpam = 1;
+        complaint.status = 'Rejected';
+        break;
+      case 'flag':
+        // Keep as flagged for further review
+        break;
+    }
+    
+    complaint.updatedAt = new Date();
+    this.complaints.set(complaintId, complaint);
+    
+    // Log admin activity
+    await this.logAdminActivity({
+      adminId,
+      activity: 'spam_review',
+      entityType: 'complaint',
+      entityId: complaintId,
+      description: `${action.charAt(0).toUpperCase() + action.slice(1)}ed complaint due to: ${reason}`,
+      metadata: JSON.stringify({ action, reason, spamScore: complaint.spamScore })
+    });
+    
+    return complaint;
+  }
+
+  // Spam pattern management methods
+  private spamPatterns = new Map<string, SpamDetectionPattern>();
+
+  async createSpamPattern(pattern: InsertSpamPattern): Promise<SpamDetectionPattern> {
+    const id = randomUUID();
+    const now = new Date();
+    const spamPattern: SpamDetectionPattern = {
+      ...pattern,
+      id,
+      detectionCount: 1,
+      firstDetectedAt: now,
+      lastDetectedAt: now,
+      isBlocked: pattern.isBlocked || 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+    
+    this.spamPatterns.set(id, spamPattern);
+    return spamPattern;
+  }
+
+  async getSpamPatterns(type?: string, severity?: string): Promise<SpamDetectionPattern[]> {
+    let patterns = Array.from(this.spamPatterns.values());
+    
+    if (type) {
+      patterns = patterns.filter(p => p.patternType === type);
+    }
+    
+    if (severity) {
+      patterns = patterns.filter(p => p.severity === severity);
+    }
+    
+    return patterns.sort((a, b) => new Date(b.lastDetectedAt).getTime() - new Date(a.lastDetectedAt).getTime());
+  }
+
+  async updateSpamPattern(id: string, updates: Partial<SpamDetectionPattern>): Promise<SpamDetectionPattern | null> {
+    const pattern = this.spamPatterns.get(id);
+    if (!pattern) return null;
+    
+    const updatedPattern = {
+      ...pattern,
+      ...updates,
+      updatedAt: new Date(),
+    };
+    
+    this.spamPatterns.set(id, updatedPattern);
+    return updatedPattern;
+  }
+
+  async blockSpamPattern(id: string): Promise<boolean> {
+    const pattern = this.spamPatterns.get(id);
+    if (!pattern) return false;
+    
+    pattern.isBlocked = 1;
+    pattern.updatedAt = new Date();
+    this.spamPatterns.set(id, pattern);
+    return true;
+  }
+
+  async incrementSpamPattern(identifier: string, patternType: string): Promise<void> {
+    // Find existing pattern or create new one
+    const existingPattern = Array.from(this.spamPatterns.values())
+      .find(p => p.identifier === identifier && p.patternType === patternType);
+    
+    if (existingPattern) {
+      existingPattern.detectionCount++;
+      existingPattern.lastDetectedAt = new Date();
+      existingPattern.updatedAt = new Date();
+      this.spamPatterns.set(existingPattern.id, existingPattern);
+    } else {
+      await this.createSpamPattern({
+        patternType: patternType as any,
+        identifier,
+        severity: 'low',
+        metadata: JSON.stringify({ firstDetection: new Date() })
+      });
+    }
+  }
+
+  // Check if pattern is blocked
+  async isPatternBlocked(identifier: string, patternType: string): Promise<boolean> {
+    const pattern = Array.from(this.spamPatterns.values())
+      .find(p => p.identifier === identifier && p.patternType === patternType);
+    
+    return pattern ? pattern.isBlocked === 1 : false;
+  }
+
+  // Log admin activity (helper method)
+  private async logAdminActivity(activity: InsertAdminActivity): Promise<void> {
+    const id = randomUUID();
+    const adminActivity: AdminActivity = {
+      ...activity,
+      id,
+      createdAt: new Date(),
+    };
+    
+    // In a real implementation, you'd save this to the database
+    // For now, we'll just log it
+    console.log('Admin Activity:', adminActivity);
   }
 
   async incrementOtpAttempts(phoneNumber: string): Promise<void> {
@@ -377,6 +666,95 @@ export class MemStorage implements IStorage {
         this.otpVerifications.delete(phoneNumber);
       }
     }
+  }
+
+  // Helper method to calculate initial priority based on similar complaints
+  private async calculateInitialPriority(newComplaint: InsertComplaint): Promise<string> {
+    const allComplaints = Array.from(this.complaints.values());
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    
+    // Find similar complaints in the same area and category within the last 7 days
+    const similarComplaints = allComplaints.filter(complaint => {
+      const complaintDate = new Date(complaint.createdAt!);
+      const isSameCategory = complaint.category === newComplaint.category;
+      const isSameCity = complaint.city === newComplaint.city;
+      const isRecent = complaintDate >= sevenDaysAgo;
+      const isActiveComplaint = !['Resolved', 'Rejected'].includes(complaint.status);
+      
+      // Check if addresses are similar (basic string similarity)
+      const addressSimilarity = this.calculateAddressSimilarity(complaint.address, newComplaint.address);
+      const isSimilarLocation = addressSimilarity > 0.3; // 30% similarity threshold
+      
+      return isSameCategory && isSameCity && isRecent && isActiveComplaint && isSimilarLocation;
+    });
+    
+    // Determine priority based on number of similar complaints
+    if (similarComplaints.length >= 3) {
+      return 'High'; // 3 or more similar complaints = High priority
+    } else if (similarComplaints.length >= 2) {
+      return 'Medium'; // 2 similar complaints = Medium priority
+    }
+    
+    return 'Normal'; // Default priority
+  }
+  
+  // Helper method to escalate priority of similar existing complaints
+  private async escalateSimilarComplaints(newComplaint: Complaint): Promise<void> {
+    const allComplaints = Array.from(this.complaints.values());
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    
+    // Find similar complaints that can be escalated
+    const similarComplaints = allComplaints.filter(complaint => {
+      const complaintDate = new Date(complaint.createdAt!);
+      const isSameCategory = complaint.category === newComplaint.category;
+      const isSameCity = complaint.city === newComplaint.city;
+      const isRecent = complaintDate >= sevenDaysAgo;
+      const isActiveComplaint = !['Resolved', 'Rejected'].includes(complaint.status);
+      const isDifferentComplaint = complaint.id !== newComplaint.id;
+      
+      // Check if addresses are similar
+      const addressSimilarity = this.calculateAddressSimilarity(complaint.address, newComplaint.address);
+      const isSimilarLocation = addressSimilarity > 0.3;
+      
+      return isSameCategory && isSameCity && isRecent && isActiveComplaint && isDifferentComplaint && isSimilarLocation;
+    });
+    
+    // Escalate priority if there are multiple similar complaints
+    if (similarComplaints.length >= 2) {
+      for (const complaint of similarComplaints) {
+        let newPriority = complaint.priority;
+        
+        if (complaint.priority === 'Normal' && similarComplaints.length >= 2) {
+          newPriority = 'Medium';
+        } else if (complaint.priority === 'Medium' && similarComplaints.length >= 3) {
+          newPriority = 'High';
+        }
+        
+        if (newPriority !== complaint.priority) {
+          await this.updateComplaintPriority(complaint.complaintId, newPriority, 'system');
+        }
+      }
+    }
+  }
+  
+  // Helper method to calculate address similarity (simple implementation)
+  private calculateAddressSimilarity(address1: string, address2: string): number {
+    const normalize = (str: string) => str.toLowerCase().replace(/[^a-zA-Z0-9\s]/g, '').trim();
+    const norm1 = normalize(address1);
+    const norm2 = normalize(address2);
+    
+    // Split into words and find common words
+    const words1 = norm1.split(/\s+/);
+    const words2 = norm2.split(/\s+/);
+    
+    const commonWords = words1.filter(word => 
+      word.length > 2 && words2.some(w => w.includes(word) || word.includes(w))
+    );
+    
+    // Return similarity ratio
+    return commonWords.length / Math.max(words1.length, words2.length);
   }
 }
 

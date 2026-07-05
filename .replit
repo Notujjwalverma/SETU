@@ -38,6 +38,7 @@ waitForPort = 5000
 localPort = 5000
 externalPort = 80
 
+<<<<<<< HEAD
 [[ports]]
 localPort = 33857
 externalPort = 3001
@@ -46,5 +47,7 @@ externalPort = 3001
 localPort = 43445
 externalPort = 3000
 
+=======
+>>>>>>> 7686422b2f9ff80af33504744b23cf2032420522
 [agent]
 integrations = ["javascript_log_in_with_replit==1.0.0", "javascript_database==1.0.0", "javascript_sendgrid==1.0.0"]

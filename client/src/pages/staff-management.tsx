@@ -3,7 +3,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useLanguage } from "@/hooks/use-language";
 import { useAdmin } from "@/hooks/use-admin";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -23,7 +22,6 @@ import {
   Phone, 
   MapPin,
   Calendar,
-  Download,
   ArrowLeft,
   BarChart3,
   Building,
@@ -61,7 +59,6 @@ const staffSchema = z.object({
 type StaffFormData = z.infer<typeof staffSchema>;
 
 export default function StaffManagement() {
-  const { t } = useLanguage();
   const { user } = useAdmin();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -153,53 +150,6 @@ export default function StaffManagement() {
     },
   });
 
-  const exportDailyDataMutation = useMutation({
-    mutationFn: async (date: string) => {
-      const response = await apiRequest("GET", `/api/export/daily?date=${date}`);
-      return response.json();
-    },
-    onSuccess: (data: any) => {
-      // Create CSV content
-      const complaints = data.data.complaints;
-      const csvHeaders = ["Complaint ID", "Title", "Category", "Status", "Address", "Created At"];
-      const csvRows = complaints.map((c: any) => [
-        c.complaintId,
-        c.title,
-        c.category,
-        c.status,
-        c.address,
-        format(new Date(c.createdAt), 'dd/MM/yyyy HH:mm')
-      ]);
-      
-      const csvContent = [
-        csvHeaders.join(","),
-        ...csvRows.map((row: any[]) => row.map(cell => `"${cell}"`).join(","))
-      ].join("\n");
-      
-      // Download CSV
-      const blob = new Blob([csvContent], { type: "text/csv" });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `complaints-${data.data.date}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
-      
-      toast({
-        title: "Export Complete",
-        description: `Downloaded ${complaints.length} complaints for ${data.data.date}`,
-      });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Export Failed",
-        description: error.message || "Failed to export data",
-        variant: "destructive",
-      });
-    },
-  });
 
   const onSubmit = (data: StaffFormData) => {
     if (editingStaff) {
@@ -228,10 +178,6 @@ export default function StaffManagement() {
     }
   };
 
-  const handleExport = () => {
-    const today = new Date().toISOString().split('T')[0];
-    exportDailyDataMutation.mutate(today);
-  };
 
   // Filter staff based on search and filters
   const filteredStaff = staffData?.staff?.filter((staff) => {
@@ -263,10 +209,10 @@ export default function StaffManagement() {
               </div>
               <div>
                 <h1 className="text-xl font-bold text-foreground">
-                  SETU - {t("स्टाफ प्रबंधन")}
+                  SETU - Staff Management
                 </h1>
                 <p className="text-sm text-muted-foreground">
-                  {t("कर्मचारियों का प्रबंधन करें और शिकायतें असाइन करें")}
+                  Manage staff and assign complaints
                 </p>
               </div>
             </div>
@@ -278,18 +224,7 @@ export default function StaffManagement() {
                 data-testid="button-back-dashboard"
               >
                 <ArrowLeft className="h-4 w-4" />
-                <span>{t("डैशबोर्ड पर वापस")}</span>
-              </Button>
-              
-              <Button
-                onClick={handleExport}
-                variant="outline"
-                disabled={exportDailyDataMutation.isPending}
-                data-testid="button-export-data"
-                className="flex items-center space-x-2"
-              >
-                <Download className="h-4 w-4" />
-                <span>{t("दैनिक रिपोर्ट निर्यात करें")}</span>
+                <span>Back to Dashboard</span>
               </Button>
               
               <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -303,17 +238,17 @@ export default function StaffManagement() {
                     className="flex items-center space-x-2"
                   >
                     <Plus className="h-4 w-4" />
-                    <span>{t("स्टाफ जोड़ें")}</span>
+                    <span>Add Staff</span>
                   </Button>
                 </DialogTrigger>
                 
                 <DialogContent className="sm:max-w-[600px]">
                   <DialogHeader>
                     <DialogTitle>
-                      {editingStaff ? t("स्टाफ संपादित करें") : t("नया स्टाफ जोड़ें")}
+                      {editingStaff ? "Edit Staff" : "Add New Staff"}
                     </DialogTitle>
                     <DialogDescription>
-                      {t("स्टाफ की जानकारी भरें")}
+                      Fill staff information
                     </DialogDescription>
                   </DialogHeader>
                   
@@ -325,9 +260,9 @@ export default function StaffManagement() {
                           name="name"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>{t("नाम")}</FormLabel>
+                              <FormLabel>Name</FormLabel>
                               <FormControl>
-                                <Input placeholder={t("स्टाफ का नाम")} {...field} data-testid="input-staff-name" />
+                                <Input placeholder="Staff Name" {...field} data-testid="input-staff-name" />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -339,7 +274,7 @@ export default function StaffManagement() {
                           name="email"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>{t("ईमेल")}</FormLabel>
+                              <FormLabel>Email</FormLabel>
                               <FormControl>
                                 <Input type="email" placeholder="staff@jharkhand.gov.in" {...field} data-testid="input-staff-email" />
                               </FormControl>
@@ -355,7 +290,7 @@ export default function StaffManagement() {
                           name="phone"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>{t("फोन")}</FormLabel>
+                              <FormLabel>Phone</FormLabel>
                               <FormControl>
                                 <Input placeholder="+91-XXXXXXXXXX" {...field} data-testid="input-staff-phone" />
                               </FormControl>
@@ -369,9 +304,9 @@ export default function StaffManagement() {
                           name="department"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>{t("विभाग")}</FormLabel>
+                              <FormLabel>Department</FormLabel>
                               <FormControl>
-                                <Input placeholder={t("विभाग का नाम")} {...field} data-testid="input-staff-department" />
+                                <Input placeholder="Department Name" {...field} data-testid="input-staff-department" />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -385,18 +320,18 @@ export default function StaffManagement() {
                           name="role"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>{t("पद")}</FormLabel>
+                              <FormLabel>Position</FormLabel>
                               <Select onValueChange={field.onChange} defaultValue={field.value}>
                                 <FormControl>
                                   <SelectTrigger data-testid="select-staff-role">
-                                    <SelectValue placeholder={t("पद चुनें")} />
+                                    <SelectValue placeholder="Select Position" />
                                   </SelectTrigger>
                                 </FormControl>
                                 <SelectContent>
-                                  <SelectItem value="field_staff">{t("फील्ड स्टाफ")}</SelectItem>
-                                  <SelectItem value="supervisor">{t("सुपरवाइजर")}</SelectItem>
-                                  <SelectItem value="engineer">{t("इंजीनियर")}</SelectItem>
-                                  <SelectItem value="manager">{t("मैनेजर")}</SelectItem>
+                                  <SelectItem value="field_staff">Field Staff</SelectItem>
+                                  <SelectItem value="supervisor">Supervisor</SelectItem>
+                                  <SelectItem value="engineer">Engineer</SelectItem>
+                                  <SelectItem value="manager">Manager</SelectItem>
                                 </SelectContent>
                               </Select>
                               <FormMessage />
@@ -409,9 +344,9 @@ export default function StaffManagement() {
                           name="assignedArea"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>{t("असाइन्ड एरिया")}</FormLabel>
+                              <FormLabel>Assigned Area</FormLabel>
                               <FormControl>
-                                <Input placeholder={t("जोन या क्षेत्र")} {...field} data-testid="input-staff-area" />
+                                <Input placeholder="Zone or Area" {...field} data-testid="input-staff-area" />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -426,14 +361,14 @@ export default function StaffManagement() {
                           onClick={() => setIsDialogOpen(false)}
                           data-testid="button-cancel"
                         >
-                          {t("रद्द करें")}
+                          Cancel
                         </Button>
                         <Button
                           type="submit"
                           disabled={createStaffMutation.isPending || updateStaffMutation.isPending}
                           data-testid="button-save-staff"
                         >
-                          {editingStaff ? t("अपडेट करें") : t("जोड़ें")}
+                          {editingStaff ? "Update" : "Add"}
                         </Button>
                       </div>
                     </form>
@@ -453,7 +388,7 @@ export default function StaffManagement() {
               <CardTitle className="text-2xl font-bold text-primary">
                 {stats.total}
               </CardTitle>
-              <CardDescription>{t("कुल स्टाफ सदस्य")}</CardDescription>
+              <CardDescription>Total Staff Members</CardDescription>
             </CardHeader>
           </Card>
           <Card className="text-center" data-testid="card-stat-active">
@@ -461,7 +396,7 @@ export default function StaffManagement() {
               <CardTitle className="text-2xl font-bold text-green-600">
                 {stats.active}
               </CardTitle>
-              <CardDescription>{t("सक्रिय स्टाफ")}</CardDescription>
+              <CardDescription>Active Staff</CardDescription>
             </CardHeader>
           </Card>
           <Card className="text-center" data-testid="card-stat-departments">
@@ -469,7 +404,7 @@ export default function StaffManagement() {
               <CardTitle className="text-2xl font-bold text-blue-600">
                 {stats.departments}
               </CardTitle>
-              <CardDescription>{t("कुल विभाग")}</CardDescription>
+              <CardDescription>Total Departments</CardDescription>
             </CardHeader>
           </Card>
           <Card className="text-center" data-testid="card-stat-assigned">
@@ -477,7 +412,7 @@ export default function StaffManagement() {
               <CardTitle className="text-2xl font-bold text-orange-600">
                 {stats.assignedToday}
               </CardTitle>
-              <CardDescription>{t("आज असाइन की गई")}</CardDescription>
+              <CardDescription>Assigned Today</CardDescription>
             </CardHeader>
           </Card>
         </div>
@@ -487,7 +422,7 @@ export default function StaffManagement() {
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
               <Filter className="h-5 w-5" />
-              <span>{t("फ़िल्टर और खोज")}</span>
+              <span>Search and Filter</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -496,7 +431,7 @@ export default function StaffManagement() {
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                   <Input
-                    placeholder={t("नाम, ईमेल या विभाग खोजें")}
+                    placeholder="Search name, email or department"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="pl-10"
@@ -506,18 +441,18 @@ export default function StaffManagement() {
               </div>
               <Select value={filterRole} onValueChange={(value) => setFilterRole(value === "all" ? "" : value)}>
                 <SelectTrigger className="w-full md:w-48" data-testid="select-role-filter">
-                  <SelectValue placeholder={t("पद के अनुसार फ़िल्टर करें")} />
+                  <SelectValue placeholder="Filter by role" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{t("सभी पद")}</SelectItem>
-                  <SelectItem value="field_staff">{t("फील्ड स्टाफ")}</SelectItem>
-                  <SelectItem value="supervisor">{t("सुपरवाइजर")}</SelectItem>
-                  <SelectItem value="engineer">{t("इंजीनियर")}</SelectItem>
-                  <SelectItem value="manager">{t("मैनेजर")}</SelectItem>
+                  <SelectItem value="all">All roles</SelectItem>
+                  <SelectItem value="field_staff">Field Staff</SelectItem>
+                  <SelectItem value="supervisor">Supervisor</SelectItem>
+                  <SelectItem value="engineer">Engineer</SelectItem>
+                  <SelectItem value="manager">Manager</SelectItem>
                 </SelectContent>
               </Select>
               <Input
-                placeholder={t("विभाग फ़िल्टर करें")}
+                placeholder="Filter department"
                 value={filterDepartment}
                 onChange={(e) => setFilterDepartment(e.target.value)}
                 className="w-full md:w-48"
@@ -532,22 +467,22 @@ export default function StaffManagement() {
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
               <Users className="h-5 w-5" />
-              <span>{t("स्टाफ सूची")}</span>
+              <span>Staff List</span>
             </CardTitle>
             <CardDescription>
-              {filteredStaff.length} {t("में से")} {stats.total} {t("स्टाफ सदस्य दिखाए जा रहे हैं")}
+              {filteredStaff.length} of {stats.total} staff members showing
             </CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
               <div className="text-center py-8">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-                <p className="mt-2 text-muted-foreground">{t("लोड हो रहा है...")}</p>
+                <p className="mt-2 text-muted-foreground">Loading...</p>
               </div>
             ) : filteredStaff.length === 0 ? (
               <div className="text-center py-8">
                 <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <p className="text-muted-foreground">{t("कोई स्टाफ सदस्य नहीं मिला")}</p>
+                <p className="text-muted-foreground">No staff members found</p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -561,13 +496,13 @@ export default function StaffManagement() {
                               staff.isActive === 1 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                             }`}>
                               {staff.isActive === 1 ? <CheckCircle className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
-                              <span>{staff.isActive === 1 ? t("सक्रिय") : t("निष्क्रिय")}</span>
+                              <span>{staff.isActive === 1 ? "Active" : "Inactive"}</span>
                             </Badge>
                             <Badge className="bg-blue-100 text-blue-800">
-                              {staff.role === "field_staff" ? t("फील्ड स्टाफ") :
-                               staff.role === "supervisor" ? t("सुपरवाइजर") :
-                               staff.role === "engineer" ? t("इंजीनियर") :
-                               staff.role === "manager" ? t("मैनेजर") : staff.role}
+                              {staff.role === "field_staff" ? "Field Staff" :
+                               staff.role === "supervisor" ? "Supervisor" :
+                               staff.role === "engineer" ? "Engineer" :
+                               staff.role === "manager" ? "Manager" : staff.role}
                             </Badge>
                           </div>
                           
@@ -612,13 +547,13 @@ export default function StaffManagement() {
                             className="flex items-center space-x-1"
                           >
                             <Edit className="h-4 w-4" />
-                            <span>{t("संपादित करें")}</span>
+                            <span>Edit</span>
                           </Button>
                           <Button
                             size="sm"
                             variant="outline"
                             onClick={() => {
-                              if (confirm(t("क्या आप वाकई इस स्टाफ सदस्य को हटाना चाहते हैं?"))) {
+                              if (confirm("Are you sure you want to delete this staff member?")) {
                                 handleDelete(staff.id);
                               }
                             }}
@@ -626,7 +561,7 @@ export default function StaffManagement() {
                             className="flex items-center space-x-1 text-red-600 hover:text-red-700"
                           >
                             <Trash2 className="h-4 w-4" />
-                            <span>{t("हटाएं")}</span>
+                            <span>Delete</span>
                           </Button>
                         </div>
                       </div>

@@ -6,6 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useLanguage } from "@/hooks/use-language";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { reverseGeocode, formatIndianAddress, getShortAddress, type GeocodeResult } from "@/lib/geocoding";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -36,6 +37,7 @@ export default function ReportIssue() {
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [complaintId, setComplaintId] = useState<string | null>(null);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
+  const [detectedAddress, setDetectedAddress] = useState<GeocodeResult | null>(null);
   
   // OTP verification states
   const [otpSent, setOtpSent] = useState(false);
@@ -70,17 +72,21 @@ export default function ReportIssue() {
     onSuccess: (data) => {
       setOtpSent(true);
       setShowOtpInput(true);
-      toast({
-        title: t("OTP भेजा गया"),
-        description: t("आपके फोन नंबर पर OTP भेजा गया है"),
-      });
-      // In development, show the OTP for testing
+      
+      // Basic OTP System - always show OTP prominently
       if (data.otp) {
-        console.log("Development OTP:", data.otp);
+        console.log("Basic OTP System - OTP:", data.otp);
         toast({
-          title: "Development Mode",
-          description: `OTP: ${data.otp}`,
-          variant: "default",
+          title: "🔢 Basic OTP System",
+          description: `Your OTP: ${data.otp}\n(SMS service temporarily disabled)`,
+          duration: 10000, // Show for longer
+        });
+        // Also alert for better visibility
+        alert(`🔢 Your OTP Code: ${data.otp}\n\nPlease enter this code to verify your phone number.\n\nNote: SMS service is temporarily disabled, so OTP is shown directly.`);
+      } else {
+        toast({
+          title: t("OTP भेजा गया"),
+          description: t("आपके मोबाइल पर SMS के माध्यम से OTP भेजा गया है"),
         });
       }
     },
@@ -156,7 +162,7 @@ export default function ReportIssue() {
     },
     onError: (error) => {
       toast({
-        title: "Error",
+        title: t("त्रुटि"),
         description: error.message,
         variant: "destructive",
       });
@@ -206,8 +212,8 @@ export default function ReportIssue() {
   const getCurrentLocation = () => {
     if (!navigator.geolocation) {
       toast({
-        title: "Error",
-        description: "Geolocation is not supported by this browser",
+        title: t("त्रुटि"),
+        description: t("Geolocation is not supported by this browser"),
         variant: "destructive",
       });
       return;
@@ -215,23 +221,81 @@ export default function ReportIssue() {
 
     setIsDetectingLocation(true);
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const lat = position.coords.latitude.toFixed(6);
-        const lng = position.coords.longitude.toFixed(6);
-        form.setValue("latitude", lat);
-        form.setValue("longitude", lng);
-        setIsDetectingLocation(false);
-        toast({
-          title: t("स्थान सफलतापूर्वक प्राप्त हुआ"),
-        });
+      async (position) => {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        const latStr = lat.toFixed(6);
+        const lngStr = lng.toFixed(6);
+        
+        // Set coordinates
+        form.setValue("latitude", latStr);
+        form.setValue("longitude", lngStr);
+        
+        try {
+          // Perform reverse geocoding
+          console.log('🗺️ Starting reverse geocoding...');
+          const geocodeResult = await reverseGeocode(lat, lng);
+          
+          if (geocodeResult) {
+            setDetectedAddress(geocodeResult);
+            
+            // Auto-fill address field with formatted address
+            const formattedAddress = formatIndianAddress(geocodeResult);
+            if (formattedAddress && !form.getValues("address")) {
+              form.setValue("address", formattedAddress);
+            }
+            
+            // Auto-select city if detected and matches our list
+            if (geocodeResult.city && !form.getValues("city")) {
+              const detectedCity = geocodeResult.city.toLowerCase();
+              const cityMapping: Record<string, string> = {
+                'ranchi': 'ranchi',
+                'jamshedpur': 'jamshedpur', 
+                'dhanbad': 'dhanbad',
+                'bokaro': 'bokaro',
+                'deoghar': 'deoghar',
+                'hazaribagh': 'hazaribagh',
+                'giridih': 'giridih',
+                // Add more mappings as needed
+              };
+              
+              if (cityMapping[detectedCity]) {
+                form.setValue("city", cityMapping[detectedCity]);
+              }
+            }
+            
+            toast({
+              title: t("स्थान और पता प्राप्त हुआ"),
+              description: getShortAddress(geocodeResult),
+            });
+          } else {
+            toast({
+              title: t("स्थान प्राप्त हुआ"),
+              description: t("पता विवरण प्राप्त नहीं हुआ, कृपया मैन्यूअल रूप से पता दर्ज करें"),
+            });
+          }
+        } catch (error) {
+          console.error('❌ Reverse geocoding error:', error);
+          toast({
+            title: t("स्थान प्राप्त हुआ"),
+            description: t("पता विवरण प्राप्त करने में विफल, GPS स्थान सेट कर दिया गया"),
+          });
+        } finally {
+          setIsDetectingLocation(false);
+        }
       },
       (error) => {
         setIsDetectingLocation(false);
         toast({
-          title: "Error",
-          description: "Failed to get location",
+          title: t("त्रुटि"),
+          description: t("स्थान प्राप्त करने में विफल"),
           variant: "destructive",
         });
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 60000
       }
     );
   };
@@ -241,8 +305,8 @@ export default function ReportIssue() {
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
         toast({
-          title: "Error",
-          description: "Image must be smaller than 5MB",
+          title: t("त्रुटि"),
+          description: t("छवि 5एमबी से कम होनी चाहिए"),
           variant: "destructive",
         });
         return;
@@ -256,8 +320,8 @@ export default function ReportIssue() {
     if (file) {
       if (file.size > 20 * 1024 * 1024) {
         toast({
-          title: "Error",
-          description: "Video must be smaller than 20MB",
+          title: t("त्रुटि"),
+          description: t("वीडियो 20एमबी से कम होना चाहिए"),
           variant: "destructive",
         });
         return;
@@ -271,54 +335,75 @@ export default function ReportIssue() {
     setImageFile(null);
     setVideoFile(null);
     setComplaintId(null);
+    setDetectedAddress(null);
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="text-center mb-12">
-        <h1 className="text-4xl font-bold text-foreground mb-4" data-testid="text-page-title">
-          {t("सिविक समस्या की रिपोर्ट करें")}
-        </h1>
-        <p className="text-xl text-muted-foreground" data-testid="text-page-subtitle">
-          {t("अपने क्षेत्र की समस्याओं की रिपोर्ट करके झारखंड के बुनियादी ढांचे को बेहतर बनाने में हमारी मदद करें")}
-        </p>
-      </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        {/* Enhanced Header */}
+        <div className="text-center mb-16">
+          <div className="inline-flex items-center px-4 py-2 bg-primary/10 rounded-full border border-primary/20 mb-6">
+            <span className="text-sm font-medium text-primary">📝 {t("नई रिपोर्ट")}</span>
+          </div>
+          <h1 className="text-5xl font-bold bg-gradient-to-r from-primary via-secondary to-primary bg-clip-text text-transparent mb-6" data-testid="text-page-title">
+            {t("सिविक समस्या की रिपोर्ट करें")}
+          </h1>
+          <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed" data-testid="text-page-subtitle">
+            {t("अपने क्षेत्र की समस्याओं की रिपोर्ट करके झारखंड के बुनियादी ढांचे को बेहतर बनाने में हमारी मदद करें")}
+          </p>
+        </div>
 
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="bg-card rounded-xl shadow-lg p-8 space-y-8">
-          {/* Title Field */}
-          <FormField
-            control={form.control}
-            name="title"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel data-testid="label-title">{t("समस्या शीर्षक *")}</FormLabel>
-                <FormControl>
-                  <Input 
-                    placeholder={t("समस्या का संक्षिप्त विवरण")} 
-                    {...field} 
-                    data-testid="input-title"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+        {/* Multi-step Form with Cards */}
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+            
+            {/* Step 1: Basic Information Card */}
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+              <div className="bg-gradient-to-r from-primary/10 to-secondary/10 px-8 py-6 border-b border-gray-100">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center font-semibold text-sm">
+                    1
+                  </div>
+                  <h3 className="text-xl font-bold text-gray-900">{t("मूल जानकारी")}</h3>
+                </div>
+              </div>
+              <div className="p-8 space-y-6">
+                {/* Title Field */}
+                <FormField
+                  control={form.control}
+                  name="title"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-lg font-semibold text-gray-900" data-testid="label-title">{t("समस्या शीर्षक *")}</FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder={t("समस्या का संक्षिप्त विवरण")} 
+                          {...field} 
+                          className="h-12 text-base border-2 border-gray-200 focus:border-primary transition-colors"
+                          data-testid="input-title"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-          {/* Category Field */}
-          <FormField
-            control={form.control}
-            name="category"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel data-testid="label-category">{t("समस्या श्रेणी *")}</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger data-testid="select-category">
-                      <SelectValue placeholder={t("श्रेणी चुनें")} />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Category Field */}
+                  <FormField
+                    control={form.control}
+                    name="category"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-lg font-semibold text-gray-900" data-testid="label-category">{t("समस्या श्रेणी *")}</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger className="h-12 text-base border-2 border-gray-200 focus:border-primary" data-testid="select-category">
+                              <SelectValue placeholder={t("श्रेणी चुनें")} />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
                     <SelectItem value="pothole">{t("गड्ढे")}</SelectItem>
                     <SelectItem value="waterlogging">{t("जल भराव")}</SelectItem>
                     <SelectItem value="garbage">{t("कचरा/अपशिष्ट प्रबंधन")}</SelectItem>
@@ -343,53 +428,56 @@ export default function ReportIssue() {
             )}
           />
 
-          {/* City Selection Field */}
-          <FormField
-            control={form.control}
-            name="city"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel data-testid="label-city">{t("शहर *")}</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger data-testid="select-city">
-                      <SelectValue placeholder={t("शहर चुनें")} />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent className="max-h-60">
-                    <SelectItem value="ranchi">{t("राँची")}</SelectItem>
-                    <SelectItem value="jamshedpur">{t("जमशेदपुर")}</SelectItem>
-                    <SelectItem value="dhanbad">{t("धनबाद")}</SelectItem>
-                    <SelectItem value="bokaro">{t("बोकारो")}</SelectItem>
-                    <SelectItem value="deoghar">{t("देवघर")}</SelectItem>
-                    <SelectItem value="phusro">{t("फुसरो")}</SelectItem>
-                    <SelectItem value="hazaribagh">{t("हजारीबाग")}</SelectItem>
-                    <SelectItem value="giridih">{t("गिरिडीह")}</SelectItem>
-                    <SelectItem value="ramgarh">{t("रामगढ़")}</SelectItem>
-                    <SelectItem value="medininagar">{t("मेदिनीनगर")}</SelectItem>
-                    <SelectItem value="chatra">{t("छतरा")}</SelectItem>
-                    <SelectItem value="gumla">{t("गुमला")}</SelectItem>
-                    <SelectItem value="dumka">{t("दुमका")}</SelectItem>
-                    <SelectItem value="chaibasa">{t("चाइबासा")}</SelectItem>
-                    <SelectItem value="pakur">{t("पाकुड़")}</SelectItem>
-                    <SelectItem value="lohardaga">{t("लोहरदगा")}</SelectItem>
-                    <SelectItem value="simdega">{t("सिमडेगा")}</SelectItem>
-                    <SelectItem value="jamtara">{t("जामतारा")}</SelectItem>
-                    <SelectItem value="sahibganj">{t("साहिबगंज")}</SelectItem>
-                    <SelectItem value="godda">{t("गोड्डा")}</SelectItem>
-                    <SelectItem value="koderma">{t("कोडरमा")}</SelectItem>
-                    <SelectItem value="latehar">{t("लातेहार")}</SelectItem>
-                    <SelectItem value="garhwa">{t("गढ़वा")}</SelectItem>
-                    <SelectItem value="saraikela">{t("सराइकेला")}</SelectItem>
-                    <SelectItem value="khunti">{t("खूंटी")}</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+                  {/* City Selection Field */}
+                  <FormField
+                    control={form.control}
+                    name="city"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-lg font-semibold text-gray-900" data-testid="label-city">{t("शहर *")}</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger className="h-12 text-base border-2 border-gray-200 focus:border-primary" data-testid="select-city">
+                              <SelectValue placeholder={t("शहर चुनें")} />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent className="max-h-60">
+                            <SelectItem value="ranchi">{t("राँची")}</SelectItem>
+                            <SelectItem value="jamshedpur">{t("जमशेदपुर")}</SelectItem>
+                            <SelectItem value="dhanbad">{t("धनबाद")}</SelectItem>
+                            <SelectItem value="bokaro">{t("बोकारो")}</SelectItem>
+                            <SelectItem value="deoghar">{t("देवघर")}</SelectItem>
+                            <SelectItem value="phusro">{t("फुसरो")}</SelectItem>
+                            <SelectItem value="hazaribagh">{t("हजारीबाग")}</SelectItem>
+                            <SelectItem value="giridih">{t("गिरिडीह")}</SelectItem>
+                            <SelectItem value="ramgarh">{t("रामगढ़")}</SelectItem>
+                            <SelectItem value="medininagar">{t("मेदिनीनगर")}</SelectItem>
+                            <SelectItem value="chatra">{t("छतरा")}</SelectItem>
+                            <SelectItem value="gumla">{t("गुमला")}</SelectItem>
+                            <SelectItem value="dumka">{t("दुमका")}</SelectItem>
+                            <SelectItem value="chaibasa">{t("चाइबासा")}</SelectItem>
+                            <SelectItem value="pakur">{t("पाकुड़")}</SelectItem>
+                            <SelectItem value="lohardaga">{t("लोहरदगा")}</SelectItem>
+                            <SelectItem value="simdega">{t("सिमडेगा")}</SelectItem>
+                            <SelectItem value="jamtara">{t("जामतारा")}</SelectItem>
+                            <SelectItem value="sahibganj">{t("साहिबगंज")}</SelectItem>
+                            <SelectItem value="godda">{t("गोड्डा")}</SelectItem>
+                            <SelectItem value="koderma">{t("कोडरमा")}</SelectItem>
+                            <SelectItem value="latehar">{t("लातेहार")}</SelectItem>
+                            <SelectItem value="garhwa">{t("गढ़वा")}</SelectItem>
+                            <SelectItem value="saraikela">{t("सराइकेला")}</SelectItem>
+                            <SelectItem value="khunti">{t("खूंटी")}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+            </div>
 
-          {/* Reporter Details Section */}
+            {/* Reporter Details Section */}
           <div className="bg-blue-50 dark:bg-blue-950/30 rounded-lg p-6 border border-blue-200 dark:border-blue-800">
             <div className="flex items-center gap-2 mb-6">
               <Shield className="h-5 w-5 text-blue-600 dark:text-blue-400" />
@@ -453,12 +541,15 @@ export default function ReportIssue() {
                         ) : (
                           <div className="flex items-center gap-2">
                             <Send className="h-4 w-4" />
-                            {t("OTP भेजें")}
+                            {t("SMS OTP भेजें")}
                           </div>
                         )}
                       </Button>
                     </div>
                     <FormMessage />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      📱 {t("OTP सत्यापन के लिए SMS भेजा जाएगा")}
+                    </p>
                   </FormItem>
                 )}
               />
@@ -470,7 +561,7 @@ export default function ReportIssue() {
                 <div className="flex items-center gap-2 mb-3">
                   <Phone className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
                   <span className="text-sm font-medium text-yellow-800 dark:text-yellow-200" data-testid="text-otp-instruction">
-                    {t("आपके फोन पर भेजा गया 6-अंकीय OTP दर्ज करें")}
+                    {t("आपके फोन पर SMS के माध्यम से भेजा गया 6-अंकीय OTP दर्ज करें")}
                   </span>
                 </div>
                 <div className="flex gap-2">
@@ -591,15 +682,55 @@ export default function ReportIssue() {
                 type="button"
                 onClick={getCurrentLocation}
                 disabled={isDetectingLocation}
-                className="bg-secondary text-secondary-foreground hover:bg-secondary/90"
+                className="bg-secondary text-secondary-foreground hover:bg-secondary/90 min-w-[140px]"
                 data-testid="button-detect-location"
               >
-                <MapPin className="mr-2 h-4 w-4" />
-                {t("पता लगाएं")}
+                {isDetectingLocation ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />
+                    {t("पता लगा रहे...")}
+                  </>
+                ) : (
+                  <>
+                    <MapPin className="mr-2 h-4 w-4" />
+                    {t("पता लगाएं")}
+                  </>
+                )}
               </Button>
             </div>
+            
+            {/* Detected Address Display */}
+            {detectedAddress && (
+              <div className="mt-3 p-4 bg-blue-50 dark:bg-blue-950/30 rounded-lg border border-blue-200 dark:border-blue-800">
+                <div className="flex items-start gap-2">
+                  <MapPin className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
+                      {t("पता विवरण प्राप्त हुआ")}
+                    </p>
+                    <p className="text-sm text-blue-700 dark:text-blue-300 mt-1">
+                      {getShortAddress(detectedAddress)}
+                    </p>
+                    {detectedAddress.formattedAddress && detectedAddress.formattedAddress !== getShortAddress(detectedAddress) && (
+                      <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                        {detectedAddress.formattedAddress}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDetectedAddress(null)}
+                    className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-200 p-1"
+                    title={t("पता विवरण साफ करें")}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+            
             <p className="text-sm text-muted-foreground mt-2" data-testid="text-gps-help">
-              {t("अपना वर्तमान स्थान स्वचालित रूप से प्राप्त करने के लिए 'पता लगाएं' पर क्लिक करें")}
+              {t("अपना वर्तमान स्थान और पता स्वचालित रूप से प्राप्त करने के लिए 'पता लगाएं' पर क्लिक करें")}
             </p>
           </div>
 
@@ -617,7 +748,7 @@ export default function ReportIssue() {
               <p className="text-lg font-medium text-foreground mb-2">
                 {t("अपलोड करने के लिए क्लिक करें या ड्रैग और ड्रॉप करें")}
               </p>
-              <p className="text-sm text-muted-foreground">JPG, JPEG, PNG up to 5MB</p>
+              <p className="text-sm text-muted-foreground">{t("JPG, JPEG, PNG up to 5MB")}</p>
             </div>
             <input
               type="file"
@@ -663,7 +794,7 @@ export default function ReportIssue() {
               <p className="text-lg font-medium text-foreground mb-2">
                 {t("वीडियो अपलोड करने के लिए क्लिक करें")}
               </p>
-              <p className="text-sm text-muted-foreground">MP4 up to 20MB</p>
+              <p className="text-sm text-muted-foreground">{t("MP4 up to 20MB")}</p>
             </div>
             <input
               type="file"
@@ -736,27 +867,32 @@ export default function ReportIssue() {
           )}
 
           {/* Submit Button */}
-          <div className="flex gap-4">
-            <Button
-              type="submit"
-              disabled={submitMutation.isPending}
-              className="flex-1 py-4 text-lg font-semibold"
-              data-testid="button-submit"
-            >
-              {submitMutation.isPending ? "Submitting..." : t("शिकायत जमा करें")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={resetForm}
-              className="px-8 py-4 font-semibold"
-              data-testid="button-reset"
-            >
-              {t("रीसेट")}
-            </Button>
+          <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+            <div className="p-8">
+              <div className="flex gap-4">
+                <Button
+                  type="submit"
+                  disabled={submitMutation.isPending}
+                  className="flex-1 py-4 text-lg font-semibold bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90"
+                  data-testid="button-submit"
+                >
+                  {submitMutation.isPending ? t("जमा कर रहे हैं...") : t("शिकायत जमा करें")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={resetForm}
+                  className="px-8 py-4 font-semibold border-2"
+                  data-testid="button-reset"
+                >
+                  {t("रीसेट")}
+                </Button>
+              </div>
+            </div>
           </div>
-        </form>
-      </Form>
+          </form>
+        </Form>
+      </div>
     </div>
   );
 }

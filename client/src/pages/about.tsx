@@ -77,7 +77,8 @@ export default function About() {
   ];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div className="min-h-screen bg-background">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div className="text-center mb-12">
         <h1 className="text-4xl font-bold text-foreground mb-4" data-testid="text-page-title">
           {t("झारखंड सिविक पोर्टल के बारे में")}
@@ -176,6 +177,7 @@ export default function About() {
           ))}
         </div>
       </div>
+    </div>
     </div>
   );
 }
